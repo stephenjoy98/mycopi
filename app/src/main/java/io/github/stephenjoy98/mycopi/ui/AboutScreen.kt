@@ -46,10 +46,11 @@ import java.time.format.FormatStyle
 private val FEATURES = listOf(
     R.drawable.ic_contacts to "Lists your contacts, with the ones that have no picture first",
     R.drawable.ic_auto_awesome to "Makes a picture from each contact's name, phone number, e-mail and birthday, the same picture Micopi would",
-    R.drawable.ic_chevron_right to "\"Another one\" steps through endless variations; Auto, Shapes or Pixels style; first letter on or off",
+    R.drawable.ic_chevron_right to "\"Another one\" steps through endless variations; Auto, Shapes or Pixels style (with previews); first letter on or off",
     R.drawable.ic_account_circle to "Sets it as the contact picture in every account the contact is saved in",
     R.drawable.ic_auto_awesome to "Fills in every contact without a picture (or every contact) in the background, with a notification",
-    R.drawable.ic_backup to "Backs up photos before replacing them, and puts them back when you ask",
+    R.drawable.ic_image_search to "Finds a picture online: Google Images in the app, long-press a picture, fit it to the circle and set it",
+    R.drawable.ic_backup to "Backs up photos before replacing them and puts them back, and takes Mycopi's pictures off again",
     R.drawable.ic_download to "Saves or shares any picture",
     R.drawable.ic_palette to "Light and dark themes, colours from your wallpaper, and Material expressive",
     R.drawable.ic_system_update to "Updates itself from GitHub releases: stable, new features only, or beta, by hand or automatically",

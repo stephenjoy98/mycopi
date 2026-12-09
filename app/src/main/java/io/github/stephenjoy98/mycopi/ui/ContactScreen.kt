@@ -7,6 +7,9 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.Image
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.material3.SnackbarResult
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -105,6 +108,16 @@ fun ContactScreen(contactId: Long, onBack: () -> Unit, open: (Page) -> Unit) {
     }
     val options = PictureOptions(style, showLetter, Prefs.size.collectAsStateWithLifecycle().value)
 
+    // A picture set from Find online: say so here, with Undo.
+    val pending = PendingSnack.next
+    LaunchedEffect(pending) {
+        if (pending == null || pending.contactId != contactId) return@LaunchedEffect
+        PendingSnack.next = null
+        val undo = pending.undo
+        val result = snackbar.showSnackbar(pending.message, actionLabel = if (undo != null) "Undo" else null, duration = SnackbarDuration.Long)
+        if (result == SnackbarResult.ActionPerformed && undo != null) snackbar.showSnackbar(undo())
+    }
+
     fun assign() {
         val c = contact ?: return
         busy = true
@@ -161,7 +174,7 @@ fun ContactScreen(contactId: Long, onBack: () -> Unit, open: (Page) -> Unit) {
                                 )
                             }
                             DropdownMenuItem(
-                                text = { Text("Backed-up photos") },
+                                text = { Text("Restore") },
                                 leadingIcon = { MaterialIcon(R.drawable.ic_restore, null) },
                                 onClick = { menu = false; open(Page.Restore) },
                             )
@@ -252,23 +265,39 @@ fun ContactScreen(contactId: Long, onBack: () -> Unit, open: (Page) -> Unit) {
                     Text("Set as contact picture")
                 }
             }
-            OutlinedButton(
-                onClick = {
-                    if (needStorage()) return@OutlinedButton
-                    val s = seed ?: return@OutlinedButton
-                    scope.launch {
-                        val ok = withContext(Dispatchers.Default) {
-                            PictureFactory.make(context, s, version, options)?.let { Pictures.saveCreated(context, it, contact.name) } == true
-                        }
-                        snackbar.showSnackbar(if (ok) "Saved to Pictures/Mycopi" else "Couldn't save the picture")
-                    }
-                },
-                enabled = seed != null,
-                modifier = Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 24.dp).height(48.dp),
+            Row(
+                Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 24.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                MaterialIcon(R.drawable.ic_download, null)
-                Spacer(Modifier.size(10.dp))
-                Text("Save to Pictures")
+                OutlinedButton(
+                    onClick = {
+                        if (needStorage()) return@OutlinedButton
+                        val s = seed ?: return@OutlinedButton
+                        scope.launch {
+                            val ok = withContext(Dispatchers.Default) {
+                                PictureFactory.make(context, s, version, options)?.let { Pictures.saveCreated(context, it, contact.name) } == true
+                            }
+                            snackbar.showSnackbar(if (ok) "Saved to Pictures/Mycopi" else "Couldn't save the picture")
+                        }
+                    },
+                    enabled = seed != null,
+                    modifier = Modifier.weight(1f).height(48.dp),
+                ) {
+                    MaterialIcon(R.drawable.ic_download, null)
+                    Spacer(Modifier.size(8.dp))
+                    Text("Save")
+                }
+                OutlinedButton(
+                    onClick = {
+                        if (Prefs.backups.value && contact.hasPhoto && needStorage()) return@OutlinedButton
+                        open(Page.Find(contact.id))
+                    },
+                    modifier = Modifier.weight(1f).height(48.dp),
+                ) {
+                    MaterialIcon(R.drawable.ic_image_search, null)
+                    Spacer(Modifier.size(8.dp))
+                    Text("Find online")
+                }
             }
         }
     }

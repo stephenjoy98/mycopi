@@ -4,6 +4,22 @@ Everything that changes in Mycopi, newest first. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [1.1.0] - 2026-12-09
+
+### Added
+
+- Find online: on a contact's page, "Find online" opens Google Images for their name inside Mycopi (you can change
+  the search). Open a picture, long-press it, drag and pinch it to fit the circle, and set it as their picture. Their
+  old photo is backed up first, and Undo puts it back. Only the search you type is sent to Google.
+- Style now shows four sample contacts drawn in each style (Auto, Shapes, Pixels), so you can see what you're picking.
+- Restore lists the pictures Mycopi made too: tap one to take it off (the contact gets their old photo back if there's
+  a backup, otherwise no picture), or remove all of them at once.
+
+### Fixed
+
+- Putting a backed-up photo back failed. Pictures are now decoded and saved again before being handed to
+  Contacts, an account that refuses the full-size photo gets the small one, and if it still fails you're told why.
+
 ## [1.0.0] - 2026-12-09
 
 ### Added

@@ -252,7 +252,7 @@ tap desc "Settings"
 tap_scrolling text "Picture size"
 shot 19-picture-size 2
 back
-tap_scrolling text "Restore a backed-up photo"
+tap_scrolling text "Restore"
 shot 20-backups 3
 back
 tap_scrolling text "Updates"
@@ -266,6 +266,52 @@ back
 back
 back
 shot 23-home-again 3
+
+# Style choices with their previews.
+tap desc "Settings"
+tap_scrolling text "Style"
+shot 24-style-previews 5
+back
+back
+
+# A real backup and put-back: make Mycopi forget it made Alex's picture, so replacing it keeps a backup first.
+adb shell am force-stop "$PKG"
+adb exec-out run-as "$PKG" cat shared_prefs/mycopi.xml > "$OUT/.prefs.xml"
+python3 -I - "$OUT/.prefs.xml" <<'PY'
+import re, sys
+p = sys.argv[1]
+s = open(p, encoding="utf-8").read()
+s = re.sub(r'\s*<string name="made">.*?</string>', "", s, flags=re.S)
+open(p, "w", encoding="utf-8").write(s)
+PY
+adb exec-in "run-as $PKG sh -c 'cat > shared_prefs/mycopi.xml'" < "$OUT/.prefs.xml" && note "forgot which pictures Mycopi made"
+adb shell am start -W -n "$PKG/.ui.MainActivity" > /dev/null
+sleep 4
+tap text "All · 8"
+tap text "Alex Morgan"
+tap text "Another one"
+tap text "Set as contact picture"
+tap text "Replace"
+shot 25-replaced-with-backup 5
+back
+tap desc "Settings"
+tap_scrolling text "Restore"
+shot 26-restore-page 4
+tap desc "Alex Morgan"
+shot 27-put-back-dialog 2
+tap text "Put back"
+shot 28-put-back-done 6
+adb logcat -d | grep -E "ContactsRepo|Pictures" | tail -20 >> "$NOTES"
+back
+back
+
+# Find online: Google Images for the contact in the app.
+tap text "All · 8"
+tap text "Alex Morgan"
+tap_scrolling text "Find online"
+shot 29-find-online 10
+back
+back
 
 kill "$REC" 2> /dev/null
 sleep 3

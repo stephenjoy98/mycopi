@@ -156,7 +156,7 @@ fun FillScreen(onClose: () -> Unit) {
                         modifier = Modifier.fillMaxWidth().height(56.dp),
                     ) {
                         MaterialIcon(R.drawable.ic_auto_awesome, null)
-                        Text("  Start", style = MaterialTheme.typography.labelLarge)
+                        Text("Start", style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(start = 8.dp))
                     }
                     progress.running -> FilledTonalButton(
                         onClick = { FillState.stop(context) },

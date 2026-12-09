@@ -15,8 +15,10 @@ whose drawing rules it keeps: a contact gets the picture Micopi would have made.
   style, the first letter on or off; set it as the contact picture, save it to Pictures/Mycopi, or share it.
 - **Fill in pictures**: gives every contact without a picture (or every contact) one, in the background, with a
   progress notification.
-- **Backups**: before Mycopi replaces a photo it keeps it in Pictures/Mycopi/Backups; "Backed-up photos" puts
-  it back.
+- **Find online**: search Google Images for a contact inside the app, long-press a picture, fit it to the circle and
+  set it as their picture (the old photo is backed up; Undo puts it back).
+- **Restore**: before Mycopi replaces a photo it keeps it in Pictures/Mycopi/Backups, and Restore puts it back. It
+  also lists the pictures Mycopi made, so you can take them off one by one or all at once.
 - **Look**: light, dark or system theme, colours from your wallpaper (Android 12+) and Material expressive. The
   default theme is a neutral dark theme with a near-white accent.
 - Pictures are composed at 1080 px and scaled to the size you choose (720, 1080 or 1440 px), so a contact looks
@@ -24,7 +26,8 @@ whose drawing rules it keeps: a contact gets the picture Micopi would have made.
 - **Updates**: Settings › Updates checks this repository's GitHub releases (stable, stable with new features only,
   or beta), shows what's new and downloads and installs the new version, by hand or automatically (Wi-Fi only if
   you like).
-- Your contacts never leave your phone: the only thing Mycopi fetches from the internet is its own updates.
+- Your contacts never leave your phone. Mycopi goes online for its own updates and, when you use Find online, for
+  the search you type (sent to Google) and the picture you pick.
 
 ## Install
 

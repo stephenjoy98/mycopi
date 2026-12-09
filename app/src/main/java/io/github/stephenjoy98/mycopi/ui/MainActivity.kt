@@ -51,6 +51,7 @@ import kotlinx.coroutines.launch
 sealed interface Page {
     data class Contact(val id: Long) : Page
     data object Fill : Page
+    data class Find(val contactId: Long) : Page
     data object Settings : Page
     data object Restore : Page
     data object About : Page
@@ -59,6 +60,7 @@ sealed interface Page {
 
     fun key(): String = when (this) {
         is Contact -> "contact:$id"
+        is Find -> "find:$contactId"
         Fill -> "fill"
         Settings -> "settings"
         Restore -> "restore"
@@ -70,6 +72,7 @@ sealed interface Page {
     companion object {
         fun fromKey(key: String): Page? = when {
             key.startsWith("contact:") -> key.removePrefix("contact:").toLongOrNull()?.let(::Contact)
+            key.startsWith("find:") -> key.removePrefix("find:").toLongOrNull()?.let(::Find)
             key == "fill" -> Fill
             key == "settings" -> Settings
             key == "restore" -> Restore
@@ -234,6 +237,7 @@ private fun App(requested: String?, onHandled: () -> Unit) {
                     null -> ContactsScreen(::open)
                     is Page.Contact -> ContactScreen(page.id, ::pop, ::open)
                     Page.Fill -> FillScreen(::pop)
+                    is Page.Find -> FindOnlineScreen(page.contactId, ::pop)
                     Page.Settings -> SettingsScreen(::pop, ::open)
                     Page.Restore -> RestoreScreen(::pop)
                     Page.About -> AboutScreen(::pop, ::open)

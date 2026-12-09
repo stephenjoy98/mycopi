@@ -49,7 +49,7 @@ pictures, SemVer, beta/stable CI, wide dialogs, Material icons, neutral dark def
 
 ## Versioning and releases (SemVer)
 
-- Version only in `gradle.properties` → `appVersion` (currently **1.0.0**). versionCode = MAJOR*10000 + MINOR*100 +
+- Version only in `gradle.properties` → `appVersion` (currently **1.1.0**). versionCode = MAJOR*10000 + MINOR*100 +
   PATCH. Build fails without a `## [x.y.z]` CHANGELOG entry.
 - MAJOR = breaks existing data (e.g. pictures change for the same contact, prefs format), MINOR = features,
   PATCH = fixes. Every user-visible change: bump `appVersion` + CHANGELOG entry (Keep a Changelog, written for users;
@@ -104,6 +104,19 @@ pictures, SemVer, beta/stable CI, wide dialogs, Material icons, neutral dark def
   `MainActivity.openIntent(context, OPEN_UPDATES)`. **The repo must be public** for the API and asset downloads to
   work without a token (the user was asked to make it public on 2026-12-09; the proxy here refuses settings writes).
   1.0.0 is the first stable release (tag v1.0.0).
+- 1.1.0 (mockups approved 2026-12-09): `ContactsRepo.setPictureBytes` returns `Written.Ok(photoKey)` / `Written.Failed(reason)`:
+  decodes and re-encodes to JPEG ≤1440 px (`normalise`), DisplayPhoto per raw contact, falls back to the Photo data row
+  (`writePhotoRow`, IS_SUPER_PRIMARY), waits ≤4 s for a photoKey different from before, else `makePrimary`. (Put back
+  used to fail for the user; cause not pinned down on their phone, so this hardens every step and reports the reason.)
+  `Assign.restore` returns an error string or null; `Assign.setPhoto`/`undo` for web pictures (old bytes + MadePicture).
+  `RestoreScreen` = "Restore": backups grid + "Pictures Mycopi made" (undo one: newest backup for that contact or
+  remove; "Remove all…"). Settings Style = `StyleDialog` with 4 sample contacts (`SAMPLES`, `sampleVersion` picks
+  versions so Auto shows 2 shapes + 2 pixels). `ui/FindOnlineScreen.kt` (`Page.Find(contactId)`, "Find online" beside
+  Save on ContactScreen): WebView on `google.com/search?tbm=isch&q=`, long-press → hitTestResult IMAGE_TYPE or
+  SRC_IMAGE_ANCHOR_TYPE (`requestImageRef` "src") → `download` (data: or http with WebView UA/cookies/referer, ≤25 MB,
+  ≤1440 px) → `CropSheet` (pinch/drag, circle overlay, square crop) → `Assign.setPhoto` → `PendingSnack` shown with
+  Undo on the contact page. Smoke test: Style previews, forgets `made` via run-as to force a real backup, Replace,
+  Restore → Put back (logs ContactsRepo lines into steps.txt), Find online.
 - Launcher icon: adaptive vector (plates + M) with a monochrome layer; About draws its two layers (painterResource
   can't draw adaptive icons).
 

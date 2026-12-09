@@ -139,34 +139,109 @@ object ContactsRepo {
     /** Sets [bitmap] as the contact's picture. Returns the new photo key, or null if no account took it. */
     fun setPicture(context: Context, contactId: Long, bitmap: Bitmap): Long? {
         val bytes = ByteArrayOutputStream().use { bitmap.compress(Bitmap.CompressFormat.JPEG, 95, it); it.toByteArray() }
-        return setPictureBytes(context, contactId, bytes)
+        return (setPictureBytes(context, contactId, bytes) as? Written.Ok)?.photoKey
+    }
+
+    /** What happened to a picture written with [setPictureBytes]. */
+    sealed interface Written {
+        data class Ok(val photoKey: Long) : Written
+        data class Failed(val reason: String) : Written
     }
 
     /**
-     * Writes [bytes] (a JPEG or PNG) as the full-size photo of every account the contact is stored in, so the
-     * picture shows whichever account Contacts prefers. Read-only accounts are skipped.
+     * Writes [bytes] (any picture Android can decode) as the photo of every account the contact is stored in, so
+     * it shows whichever account Contacts prefers. The picture is decoded and saved again as a JPEG of at most
+     * [MAX_PHOTO] px first, so odd formats and huge files are never handed to Contacts. Each account gets the
+     * full-size photo; one that refuses it gets the small photo row instead. Read-only accounts are skipped.
      */
-    fun setPictureBytes(context: Context, contactId: Long, bytes: ByteArray): Long? {
+    fun setPictureBytes(context: Context, contactId: Long, bytes: ByteArray): Written {
+        val jpeg = normalise(bytes) ?: return Written.Failed("The picture couldn't be read")
         val cr = context.contentResolver
+        val before = get(context, contactId)?.photoKey
+        val raws = rawContactIds(cr, contactId)
+        if (raws.isEmpty()) return Written.Failed("The contact isn't there any more")
         var written = 0
-        for (raw in rawContactIds(cr, contactId)) {
+        var lastError: Throwable? = null
+        for (raw in raws) {
             val uri = Uri.withAppendedPath(
                 ContentUris.withAppendedId(ContactsContract.RawContacts.CONTENT_URI, raw),
                 ContactsContract.RawContacts.DisplayPhoto.CONTENT_DIRECTORY,
             )
-            runCatching {
-                cr.openAssetFileDescriptor(uri, "rw")?.use { fd -> fd.createOutputStream().use { it.write(bytes) } }
+            val full = runCatching {
+                val fd = cr.openAssetFileDescriptor(uri, "rw") ?: error("no file for raw contact $raw")
+                fd.use { it.createOutputStream().use { out -> out.write(jpeg) } }
+            }
+            if (full.isSuccess) {
                 written++
-            }.onFailure { Log.w(TAG, "raw contact $raw refused the photo", it) }
+                continue
+            }
+            lastError = full.exceptionOrNull()
+            Log.w(TAG, "raw contact $raw refused the full-size photo", lastError)
+            if (writePhotoRow(cr, raw, jpeg)) written++
         }
-        if (written == 0) return null
-        // The provider files the photo as the stream closes; give it a moment if the key isn't there yet.
-        repeat(10) {
-            get(context, contactId)?.photoKey?.let { return it }
-            Thread.sleep(150)
+        if (written == 0) {
+            return Written.Failed("Contacts refused the picture" + (lastError?.message?.let { ": $it" } ?: " (the account may be read-only)"))
         }
-        return get(context, contactId)?.photoKey ?: -1
+        // Contacts files the photo once the stream closes; wait (up to ~4 s) until the contact shows a new one.
+        var key: Long? = null
+        repeat(20) {
+            key = get(context, contactId)?.photoKey
+            if (key != null && key != before) return Written.Ok(key!!)
+            Thread.sleep(200)
+        }
+        makePrimary(cr, contactId)
+        key = get(context, contactId)?.photoKey
+        Log.w(TAG, "contact $contactId photo key stayed $before after writing (now $key)")
+        return key?.let { Written.Ok(it) } ?: Written.Failed("Contacts didn't show the picture")
     }
+
+    private const val MAX_PHOTO = 1440
+
+    /** [bytes] as a JPEG no bigger than [MAX_PHOTO] px, or null if it isn't a picture. */
+    private fun normalise(bytes: ByteArray): ByteArray? = runCatching {
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
+        if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
+        var sample = 1
+        while (maxOf(bounds.outWidth, bounds.outHeight) / (sample * 2) >= MAX_PHOTO) sample *= 2
+        val decoded = BitmapFactory.decodeByteArray(bytes, 0, bytes.size, BitmapFactory.Options().apply { inSampleSize = sample })
+            ?: return null
+        val big = maxOf(decoded.width, decoded.height)
+        val bmp = if (big > MAX_PHOTO) {
+            Bitmap.createScaledBitmap(decoded, decoded.width * MAX_PHOTO / big, decoded.height * MAX_PHOTO / big, true)
+        } else decoded
+        // JPEG has no transparency: put PNGs on white.
+        val opaque = if (bmp.hasAlpha()) {
+            Bitmap.createBitmap(bmp.width, bmp.height, Bitmap.Config.ARGB_8888).also {
+                android.graphics.Canvas(it).apply { drawColor(android.graphics.Color.WHITE); drawBitmap(bmp, 0f, 0f, null) }
+            }
+        } else bmp
+        ByteArrayOutputStream().use { opaque.compress(Bitmap.CompressFormat.JPEG, 95, it); it.toByteArray() }
+    }.onFailure { Log.w(TAG, "decoding a picture failed", it) }.getOrNull()
+
+    /** The classic way: the photo blob in the raw contact's Photo data row (Contacts keeps it small). */
+    private fun writePhotoRow(cr: ContentResolver, raw: Long, jpeg: ByteArray): Boolean = runCatching {
+        val values = android.content.ContentValues().apply {
+            put(ContactsContract.Data.IS_SUPER_PRIMARY, 1)
+            put(CommonDataKinds.Photo.PHOTO, jpeg)
+        }
+        val where = "${ContactsContract.Data.RAW_CONTACT_ID}=? AND ${ContactsContract.Data.MIMETYPE}=?"
+        val args = arrayOf(raw.toString(), CommonDataKinds.Photo.CONTENT_ITEM_TYPE)
+        if (cr.update(ContactsContract.Data.CONTENT_URI, values, where, args) > 0) return true
+        values.put(ContactsContract.Data.RAW_CONTACT_ID, raw)
+        values.put(ContactsContract.Data.MIMETYPE, CommonDataKinds.Photo.CONTENT_ITEM_TYPE)
+        cr.insert(ContactsContract.Data.CONTENT_URI, values) != null
+    }.onFailure { Log.w(TAG, "raw contact $raw refused the photo row", it) }.getOrDefault(false)
+
+    /** Marks the contact's photo rows primary, so Contacts shows ours rather than another account's. */
+    private fun makePrimary(cr: ContentResolver, contactId: Long) = runCatching {
+        cr.update(
+            ContactsContract.Data.CONTENT_URI,
+            android.content.ContentValues().apply { put(ContactsContract.Data.IS_SUPER_PRIMARY, 1) },
+            "${ContactsContract.Data.CONTACT_ID}=? AND ${ContactsContract.Data.MIMETYPE}=?",
+            arrayOf(contactId.toString(), CommonDataKinds.Photo.CONTENT_ITEM_TYPE),
+        )
+    }.onFailure { Log.w(TAG, "marking photos primary failed", it) }
 
     /** Removes the contact's picture from every account it's stored in. */
     fun removePicture(context: Context, contactId: Long): Boolean {

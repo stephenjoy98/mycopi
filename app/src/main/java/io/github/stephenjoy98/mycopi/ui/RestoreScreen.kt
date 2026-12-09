@@ -5,6 +5,15 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.material3.OutlinedButton
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.stephenjoy98.mycopi.contacts.ContactSummary
+import io.github.stephenjoy98.mycopi.data.Prefs
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.aspectRatio
@@ -52,7 +61,10 @@ import kotlinx.coroutines.withContext
 import java.text.DateFormat
 import java.util.Date
 
-/** Photos kept before Mycopi replaced them; tap one to put it back or delete it. */
+/**
+ * Restore: photos kept before Mycopi replaced them (tap to put one back or delete it), and the pictures Mycopi
+ * made (tap to take one off: the contact gets its old photo back if there's a backup, else no picture).
+ */
 @Composable
 fun RestoreScreen(onBack: () -> Unit) {
     val context = LocalContext.current
@@ -62,16 +74,33 @@ fun RestoreScreen(onBack: () -> Unit) {
     val backups by produceState<List<Backup>?>(null, reload) {
         value = withContext(Dispatchers.IO) { Pictures.backups(context) }
     }
+    val contacts by ContactsStore.contacts.collectAsStateWithLifecycle()
+    val made by Prefs.made.collectAsStateWithLifecycle()
+    val madeHere = remember(contacts, made) { contacts.orEmpty().filter { it.madeHere(made) } }
     var picked by remember { mutableStateOf<Backup?>(null) }
+    var undoing by remember { mutableStateOf<ContactSummary?>(null) }
+    var removeAll by remember { mutableStateOf(false) }
+    var busy by remember { mutableStateOf(false) }
 
-    PageScaffold("Backed-up photos", onBack, snackbar) { padding ->
+    fun newestBackup(c: ContactSummary) = backups.orEmpty().filter { it.contactId == c.id }.maxByOrNull { it.time }
+
+    /** Takes Mycopi's picture off [c]: its old photo back if there's a backup, else no picture. Null = done. */
+    fun undo(c: ContactSummary): String? {
+        val backup = newestBackup(c)
+        val bytes = backup?.let { Pictures.read(context, it) }
+        return if (bytes != null) Assign.restore(context, c.id, bytes)
+        else if (Assign.remove(context, c)) null else "Contacts didn't let Mycopi remove it"
+    }
+
+    PageScaffold("Restore", onBack, snackbar) { padding ->
         val list = backups
         when {
             list == null -> Box(Modifier.fillMaxSize().padding(padding), Alignment.Center) { CircularProgressIndicator() }
-            list.isEmpty() -> EmptyState(
-                R.drawable.ic_backup, "No backups",
-                "When Mycopi replaces a photo, the old one is kept here (Pictures/Mycopi/Backups) so you can put it back. " +
-                    "Backups from before reinstalling Mycopi are still in that folder, but Android hides them from the app.",
+            list.isEmpty() && madeHere.isEmpty() -> EmptyState(
+                R.drawable.ic_backup, "Nothing to restore",
+                "When Mycopi replaces a photo, the old one is kept here (Pictures/Mycopi/Backups) so you can put it back, " +
+                    "and pictures Mycopi made show here so you can take them off. Backups from before reinstalling " +
+                    "Mycopi are still in that folder, but Android hides them from the app.",
                 Modifier.padding(padding),
             )
             else -> LazyVerticalGrid(
@@ -81,13 +110,33 @@ fun RestoreScreen(onBack: () -> Unit) {
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
-                items(list, key = { it.uri.toString() }) { backup ->
-                    Column(Modifier.clickable { picked = backup }, horizontalAlignment = Alignment.CenterHorizontally) {
-                        BackupImage(backup, Modifier.fillMaxWidth().aspectRatio(1f).clip(CircleShape))
-                        Text(backup.name, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                            textAlign = TextAlign.Center, modifier = Modifier.padding(top = 6.dp))
-                        Text(DateFormat.getDateInstance(DateFormat.MEDIUM).format(Date(backup.time)),
-                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (list.isNotEmpty()) {
+                    item(span = { GridItemSpan(maxLineSpan) }, key = "h-backups") {
+                        GridHeader("Photos kept before replacing · ${list.size}")
+                    }
+                    items(list, key = { it.uri.toString() }) { backup ->
+                        Column(Modifier.clickable { picked = backup }, horizontalAlignment = Alignment.CenterHorizontally) {
+                            BackupImage(backup, Modifier.fillMaxWidth().aspectRatio(1f).clip(CircleShape))
+                            Caption(backup.name, DateFormat.getDateInstance(DateFormat.MEDIUM).format(Date(backup.time)))
+                        }
+                    }
+                }
+                if (madeHere.isNotEmpty()) {
+                    item(span = { GridItemSpan(maxLineSpan) }, key = "h-made") {
+                        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 8.dp)) {
+                            GridHeader("Pictures Mycopi made · ${madeHere.size}", Modifier.weight(1f))
+                            OutlinedButton(onClick = { removeAll = true }, enabled = !busy) {
+                                MaterialIcon(R.drawable.ic_delete_sweep, null, Modifier.size(18.dp))
+                                Spacer(Modifier.width(8.dp))
+                                Text("Remove all…")
+                            }
+                        }
+                    }
+                    items(madeHere, key = { "made-${it.id}" }) { c ->
+                        Column(Modifier.clickable { undoing = c }, horizontalAlignment = Alignment.CenterHorizontally) {
+                            BoxWithConstraints(Modifier.fillMaxWidth().aspectRatio(1f)) { ContactAvatar(c, maxWidth) }
+                            Caption(c.name, if (newestBackup(c) != null) "Was: a photo" else "Was: no picture")
+                        }
                     }
                 }
             }
@@ -115,8 +164,8 @@ fun RestoreScreen(onBack: () -> Unit) {
                             when {
                                 contact == null -> "${backup.name} isn't in your contacts any more"
                                 bytes == null -> "Couldn't read the backup"
-                                Assign.restore(context, contact.id, bytes) -> "Photo put back on ${contact.name}"
-                                else -> "Contacts didn't accept the photo"
+                                else -> Assign.restore(context, contact.id, bytes)?.let { "Couldn't put the photo back: $it" }
+                                    ?: "Photo put back on ${contact.name}"
                             }
                         }
                         ContactsStore.refresh(context, 200)
@@ -125,7 +174,7 @@ fun RestoreScreen(onBack: () -> Unit) {
                 }) { Text("Put back") }
             },
             dismiss = {
-                Row2 {
+                Row {
                     TextButton(onClick = {
                         picked = null
                         scope.launch {
@@ -139,11 +188,89 @@ fun RestoreScreen(onBack: () -> Unit) {
             },
         )
     }
+
+    undoing?.let { c ->
+        val backup = newestBackup(c)
+        val info = made[c.id]
+        WideAlertDialog(
+            onDismiss = { undoing = null },
+            title = c.name,
+            text = {
+                Column {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        ContactAvatar(c, 64.dp)
+                        if (info != null) {
+                            Text(
+                                "Picture made " + DateFormat.getDateInstance(DateFormat.MEDIUM).format(Date(info.time)) + " · version ${info.version}",
+                                style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(start = 16.dp),
+                            )
+                        }
+                    }
+                    Text(
+                        if (backup != null) "Take Mycopi's picture off ${c.name} and put their old photo back?"
+                        else "Take Mycopi's picture off ${c.name}? They had no picture before, so they'll go back to none.",
+                        modifier = Modifier.padding(top = 16.dp),
+                    )
+                }
+            },
+            confirm = {
+                TextButton(onClick = {
+                    undoing = null
+                    scope.launch {
+                        val error = withContext(Dispatchers.IO) { undo(c) }
+                        ContactsStore.refresh(context, 200)
+                        snackbar.showSnackbar(error?.let { "Couldn't change ${c.name}: $it" } ?: "Mycopi's picture taken off ${c.name}")
+                    }
+                }) { Text(if (backup != null) "Put old photo back" else "Remove picture") }
+            },
+            dismiss = { TextButton(onClick = { undoing = null }) { Text("Cancel") } },
+        )
+    }
+
+    if (removeAll) {
+        WideAlertDialog(
+            onDismiss = { removeAll = false },
+            title = "Remove all of Mycopi's pictures?",
+            text = {
+                Text(
+                    "${madeHere.size} contacts go back to how they were: their old photo where there's a backup, " +
+                        "otherwise no picture. Pictures you saved to Pictures/Mycopi stay.",
+                )
+            },
+            confirm = {
+                TextButton(onClick = {
+                    removeAll = false
+                    busy = true
+                    val targets = madeHere
+                    scope.launch {
+                        val failed = withContext(Dispatchers.IO) { targets.count { undo(it) != null } }
+                        busy = false
+                        ContactsStore.refresh(context, 200)
+                        snackbar.showSnackbar(
+                            if (failed == 0) "Removed ${targets.size} pictures"
+                            else "Removed ${targets.size - failed} pictures; $failed couldn't be changed",
+                        )
+                    }
+                }) { Text("Remove all") }
+            },
+            dismiss = { TextButton(onClick = { removeAll = false }) { Text("Cancel") } },
+        )
+    }
     LaunchedEffect(Unit) { ContactsStore.refresh(context) }
 }
 
 @Composable
-private fun Row2(content: @Composable () -> Unit) = androidx.compose.foundation.layout.Row { content() }
+private fun GridHeader(text: String, modifier: Modifier = Modifier) {
+    Text(text, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary, modifier = modifier.padding(vertical = 4.dp))
+}
+
+@Composable
+private fun Caption(title: String, sub: String) {
+    Text(title, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis,
+        textAlign = TextAlign.Center, modifier = Modifier.padding(top = 6.dp))
+    Text(sub, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+}
 
 @Composable
 private fun BackupImage(backup: Backup, modifier: Modifier) {
