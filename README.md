@@ -21,7 +21,10 @@ whose drawing rules it keeps: a contact gets the picture Micopi would have made.
   default theme is a neutral dark theme with a near-white accent.
 - Pictures are composed at 1080 px and scaled to the size you choose (720, 1080 or 1440 px), so a contact looks
   the same on every phone.
-- Nothing leaves your phone: Mycopi has no internet permission.
+- **Updates**: Settings › Updates checks this repository's GitHub releases (stable, stable with new features only,
+  or beta), shows what's new and downloads and installs the new version, by hand or automatically (Wi-Fi only if
+  you like).
+- Your contacts never leave your phone: the only thing Mycopi fetches from the internet is its own updates.
 
 ## Install
 

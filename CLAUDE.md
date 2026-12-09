@@ -94,6 +94,16 @@ pictures, SemVer, beta/stable CI, wide dialogs, Material icons, neutral dark def
   and typography; neutral light scheme; separate "Colours from wallpaper" and "Material expressive" toggles),
   `Common.kt` (MaterialIcon, TipIconButton with long-press tooltip, PageScaffold, LetterAvatar, WideAlertDialog,
   EmptyState), `SwipeSnackbar.kt` (from heat-map).
+- `update/` (ported from heat-map 2.63.2): `Updater` (GitHub `stephenjoy98/mycopi` releases; assets `mycopi-X.Y.Z.apk`;
+  newer = higher SemVer or same version with a different `<!-- build: sha -->` marker vs `BuildConfig.BUILD_COMMIT`;
+  PackageInstaller session; `inForeground` from MainActivity; `resumeMissedInstall` on resume), `InstallReceiver`,
+  `UpdateWorker` (6 h periodic + `runNow` on every onStart). Prefs `auto_update` (off), `update_wifi_only` (on),
+  `update_frequency` (STABLE / STABLE_FEATURES / BETA). UI `ui/UpdatesScreen.kt`: `UpdatesScreen` (`Page.Updates`,
+  Settings › App › Updates with red dot when Available/Ready) and `UpdateSheet` (ModalBottomSheet on the contacts
+  list once per session via `UpdatePrompt`, reset after 30 min away; never over What's new). Notifications open
+  `MainActivity.openIntent(context, OPEN_UPDATES)`. **The repo must be public** for the API and asset downloads to
+  work without a token (the user was asked to make it public on 2026-12-09; the proxy here refuses settings writes).
+  1.0.0 is the first stable release (tag v1.0.0).
 - Launcher icon: adaptive vector (plates + M) with a monochrome layer; About draws its two layers (painterResource
   can't draw adaptive icons).
 

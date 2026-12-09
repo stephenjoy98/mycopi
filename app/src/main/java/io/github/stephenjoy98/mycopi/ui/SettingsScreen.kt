@@ -2,6 +2,10 @@ package io.github.stephenjoy98.mycopi.ui
 
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -91,6 +95,9 @@ fun SettingsScreen(onBack: () -> Unit, open: (Page) -> Unit) {
                 checked = backups, onChecked = Prefs::setBackups,
             )
             SettingRow(R.drawable.ic_restore, "Restore a backed-up photo", onClick = { open(Page.Restore) })
+
+            SectionHeader("App")
+            SettingRow(R.drawable.ic_system_update, "Updates", updateStatus(), dot = updateWaiting(), onClick = { open(Page.Updates) })
             SettingRow(
                 R.drawable.ic_info, "About Mycopi", "Version ${BuildConfig.VERSION_NAME} · based on Micopi",
                 onClick = { open(Page.About) },
@@ -140,6 +147,7 @@ fun SettingRow(
     enabled: Boolean = true,
     onChecked: (Boolean) -> Unit = {},
     onClick: (() -> Unit)? = null,
+    dot: Boolean = false,
 ) {
     val click: (() -> Unit)? = when {
         !enabled -> null
@@ -159,6 +167,7 @@ fun SettingRow(
                 Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
+        if (dot) Box(Modifier.size(10.dp).background(MaterialTheme.colorScheme.error, CircleShape))
         if (checked != null) Switch(checked = checked, onCheckedChange = onChecked, enabled = enabled)
     }
 }

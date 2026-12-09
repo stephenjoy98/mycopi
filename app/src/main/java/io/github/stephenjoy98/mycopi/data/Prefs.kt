@@ -10,6 +10,9 @@ import org.json.JSONObject
 
 enum class ThemeMode { SYSTEM, LIGHT, DARK }
 
+/** Which releases the updater offers: every build, stable ones, or stable ones with new features only. */
+enum class UpdateFrequency { BETA, STABLE, STABLE_FEATURES }
+
 /** What Mycopi remembers about a picture it set: which version and options, and the photo it became. */
 data class MadePicture(
     val version: Int,
@@ -41,6 +44,14 @@ object Prefs {
     private val _made = MutableStateFlow<Map<Long, MadePicture>>(emptyMap())
     val made: StateFlow<Map<Long, MadePicture>> = _made
 
+    // Updates (see update/Updater): off by default, as in heat-map; the sheet offers each new version instead.
+    private val _autoUpdate = MutableStateFlow(false)
+    val autoUpdate: StateFlow<Boolean> = _autoUpdate
+    private val _updateWifiOnly = MutableStateFlow(true)
+    val updateWifiOnly: StateFlow<Boolean> = _updateWifiOnly
+    private val _updateFrequency = MutableStateFlow(UpdateFrequency.STABLE)
+    val updateFrequency: StateFlow<UpdateFrequency> = _updateFrequency
+
     /** Picture sizes offered in Settings. */
     val SIZES = listOf(720, 1080, 1440)
 
@@ -54,6 +65,9 @@ object Prefs {
         _size.value = prefs.getInt("size", 1080).takeIf { it in SIZES } ?: 1080
         _backups.value = prefs.getBoolean("backups", true)
         _made.value = readMade(prefs.getString("made", null))
+        _autoUpdate.value = prefs.getBoolean("auto_update", false)
+        _updateWifiOnly.value = prefs.getBoolean("update_wifi_only", true)
+        _updateFrequency.value = enumOr(prefs.getString("update_frequency", null), UpdateFrequency.STABLE)
     }
 
     private inline fun <reified E : Enum<E>> enumOr(name: String?, fallback: E): E =
@@ -66,6 +80,14 @@ object Prefs {
     fun setShowLetter(v: Boolean) { _showLetter.value = v; prefs.edit().putBoolean("show_letter", v).apply() }
     fun setSize(v: Int) { _size.value = v; prefs.edit().putInt("size", v).apply() }
     fun setBackups(v: Boolean) { _backups.value = v; prefs.edit().putBoolean("backups", v).apply() }
+    fun setAutoUpdate(v: Boolean) { _autoUpdate.value = v; prefs.edit().putBoolean("auto_update", v).apply() }
+    fun setUpdateWifiOnly(v: Boolean) { _updateWifiOnly.value = v; prefs.edit().putBoolean("update_wifi_only", v).apply() }
+    fun setUpdateFrequency(v: UpdateFrequency) { _updateFrequency.value = v; prefs.edit().putString("update_frequency", v.name).apply() }
+
+    /** The release (label + build) last announced in a notification, so each is announced once. */
+    var lastUpdateNotified: String?
+        get() = prefs.getString("update_notified", null)
+        set(v) { prefs.edit().putString("update_notified", v).apply() }
 
     /** Default options for new pictures. */
     fun pictureOptions() = PictureOptions(style.value, showLetter.value, size.value)

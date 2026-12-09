@@ -40,7 +40,12 @@ import io.github.stephenjoy98.mycopi.contacts.ContactsStore
 import io.github.stephenjoy98.mycopi.data.Changelog
 import io.github.stephenjoy98.mycopi.data.Prefs
 import io.github.stephenjoy98.mycopi.data.Release
+import io.github.stephenjoy98.mycopi.update.UpdateWorker
+import io.github.stephenjoy98.mycopi.update.Updater
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 
 /** The pages above the contacts list. */
 sealed interface Page {
@@ -50,6 +55,7 @@ sealed interface Page {
     data object Restore : Page
     data object About : Page
     data object Changelog : Page
+    data object Updates : Page
 
     fun key(): String = when (this) {
         is Contact -> "contact:$id"
@@ -58,6 +64,7 @@ sealed interface Page {
         Restore -> "restore"
         About -> "about"
         Changelog -> "changelog"
+        Updates -> "updates"
     }
 
     companion object {
@@ -68,12 +75,14 @@ sealed interface Page {
             key == "restore" -> Restore
             key == "about" -> About
             key == "changelog" -> Changelog
+            key == "updates" -> Updates
             else -> null
         }
     }
 }
 
 class MainActivity : ComponentActivity() {
+    private var stoppedAt = 0L
     private val requested = mutableStateOf<String?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -97,19 +106,46 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         ContactsStore.refresh(this)
+        Updater.inForeground = true
+        // An update still "installing" when you come back means Android's confirmation was missed: offer it again.
+        if (Updater.resumeMissedInstall()) UpdatePrompt.offeredThisSession = false
+    }
+
+    override fun onPause() {
+        super.onPause()
+        Updater.inForeground = false
+    }
+
+    override fun onStart() {
+        super.onStart()
+        // Back after a while away counts as opening the app again: a new version may be offered once more.
+        if (stoppedAt > 0 && System.currentTimeMillis() - stoppedAt > NEW_SESSION_AFTER_MS) UpdatePrompt.offeredThisSession = false
+        UpdateWorker.runNow(this)
+    }
+
+    override fun onStop() {
+        super.onStop()
+        stoppedAt = System.currentTimeMillis()
+        // An update downloaded while you were using the app installs once you leave it.
+        if (Prefs.autoUpdate.value) {
+            val app = applicationContext
+            CoroutineScope(Dispatchers.IO).launch { Updater.installIfWaiting(app) }
+        }
     }
 
     companion object {
         const val EXTRA_OPEN = "open"
         const val OPEN_FILL = "fill"
+        const val OPEN_UPDATES = "updates"
+        private const val NEW_SESSION_AFTER_MS = 30 * 60_000L
 
         /** A tap target for notifications; each page gets its own request code so their intents stay distinct. */
-        fun openIntent(context: Context, page: String): PendingIntent {
+        fun openIntent(context: Context, page: String?): PendingIntent {
             val intent = Intent(context, MainActivity::class.java)
-                .setAction("open.$page")
-                .putExtra(EXTRA_OPEN, page)
+                .setAction("open.${page ?: "app"}")
+                .apply { if (page != null) putExtra(EXTRA_OPEN, page) }
                 .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP)
-            return PendingIntent.getActivity(context, page.hashCode(), intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+            return PendingIntent.getActivity(context, (page ?: "app").hashCode(), intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         }
     }
 }
@@ -143,10 +179,15 @@ private fun App(requested: String?, onHandled: () -> Unit) {
     }
 
     LaunchedEffect(requested) {
-        if (requested == MainActivity.OPEN_FILL) {
+        val target = when (requested) {
+            MainActivity.OPEN_FILL -> Page.Fill
+            MainActivity.OPEN_UPDATES -> Page.Updates
+            else -> null
+        }
+        if (target != null) {
             stack.toList().forEach { saved.removeState(it.key()) }
             stack.clear()
-            open(Page.Fill)
+            open(target)
         }
         if (requested != null) onHandled()
     }
@@ -197,6 +238,7 @@ private fun App(requested: String?, onHandled: () -> Unit) {
                     Page.Restore -> RestoreScreen(::pop)
                     Page.About -> AboutScreen(::pop, ::open)
                     Page.Changelog -> ChangelogScreen(::pop)
+                    Page.Updates -> UpdatesScreen(::pop)
                 }
                 }
             }
@@ -204,4 +246,6 @@ private fun App(requested: String?, onHandled: () -> Unit) {
     }
 
     whatsNew?.let { WhatsNewSheet(it) { whatsNew = null } }
+    // A newer version slides up on the contacts list, once per session, never over What's new.
+    UpdateSheet(onHome = stack.isEmpty() && whatsNew == null)
 }

@@ -45,12 +45,15 @@ for m in re.finditer(r'text=\"(Wait|Close app|OK)\"[^>]*bounds=\"\[(\d+),(\d+)\]
 
 # Taps the centre of the first on-screen element whose text (mode text) or content description (mode desc)
 # is exactly $2. Saves the UI tree and notes it if there's no such element.
+# A slow emulator can still be drawing (or showing the launcher) at the first look, so it looks again for ~15 s.
 tap() {
-    local mode=$1 label=$2
+    local mode=$1 label=$2 xy="" try
+    for try in 1 2 3 4 5 6; do
     dismiss_system_dialogs
+    # A failed dump would leave the previous tree behind; start from none.
+    adb shell rm -f /sdcard/ui.xml
     adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1
     adb pull /sdcard/ui.xml "$OUT/.ui.xml" > /dev/null 2>&1
-    local xy
     xy=$(python3 -I - "$OUT/.ui.xml" "$mode" "$label" <<'PY'
 import re, sys, xml.etree.ElementTree as ET
 path, mode, label = sys.argv[1:4]
@@ -66,6 +69,9 @@ for node in root.iter("node"):
         break
 PY
 )
+    [ -n "$xy" ] && break
+    sleep 2
+    done
     if [ -n "$xy" ]; then
         # shellcheck disable=SC2086
         adb shell input tap $xy
@@ -168,6 +174,12 @@ adb shell screenrecord --time-limit 170 --bit-rate 3000000 /sdcard/run.mp4 &
 REC=$!
 
 adb shell am start -W -n "$PKG/.ui.MainActivity" | tee -a "$NOTES"
+# Wait (up to a minute) until the contacts list is really on screen before the first screenshot.
+for _ in $(seq 1 20); do
+    dismiss_system_dialogs
+    adb shell cat /sdcard/ui.xml | grep -q 'text="Search contacts"' && break
+    sleep 3
+done
 dismiss_system_dialogs
 shot 01-contacts-no-picture 6
 
@@ -242,6 +254,9 @@ shot 19-picture-size 2
 back
 tap_scrolling text "Restore a backed-up photo"
 shot 20-backups 3
+back
+tap_scrolling text "Updates"
+shot 20b-updates 5
 back
 tap_scrolling text "About Mycopi"
 shot 21-about 3

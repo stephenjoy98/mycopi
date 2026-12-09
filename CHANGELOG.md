@@ -22,4 +22,7 @@ Everything that changes in Mycopi, newest first. The format follows
 - Settings: light, dark or system theme, colours from your wallpaper (Android 12+), Material expressive, default
   style, first letter and picture size (720, 1080 or 1440 px).
 - Pictures are always composed at 1080 px and scaled, so a contact looks the same on every phone.
+- Updates: Settings › Updates shows whether a newer version is out, with what's new, and downloads and installs
+  it. Choose stable releases, stable releases with new features only, or every beta; update automatically once
+  you leave the app, on Wi-Fi only if you like. A new version also slides up on the contacts list once per visit.
 - About page with everything Mycopi does, credits to Micopi, and this changelog. "What's new" shows after updates.

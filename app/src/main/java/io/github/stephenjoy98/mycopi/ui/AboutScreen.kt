@@ -52,6 +52,7 @@ private val FEATURES = listOf(
     R.drawable.ic_backup to "Backs up photos before replacing them, and puts them back when you ask",
     R.drawable.ic_download to "Saves or shares any picture",
     R.drawable.ic_palette to "Light and dark themes, colours from your wallpaper, and Material expressive",
+    R.drawable.ic_system_update to "Updates itself from GitHub releases: stable, new features only, or beta, by hand or automatically",
 )
 
 private fun Release.dateLabel(): String? =
