@@ -154,13 +154,14 @@ fun AboutScreen(onBack: () -> Unit, open: (Page) -> Unit) {
                 LinkRow(R.drawable.ic_code, "Micopi source", "github.com/easytarget2000/micopi_android") {
                     browse("https://github.com/easytarget2000/micopi_android")
                 }
-                LinkRow(R.drawable.ic_description, "Licence", "GNU GPL 3.0 or later. Icons: Material Icons (Apache 2.0)") {
+                LinkRow(R.drawable.ic_description, "Licence", "GNU GPL 3.0 or later. Icons: Material Icons (Apache 2.0). Flag: JoyPixels") {
                     browse("https://www.gnu.org/licenses/gpl-3.0.html")
                 }
             }
             AppsSection(Modifier.fillMaxWidth())
+            // Privacy line, then the credit: the same order and look in every app.
             Text(
-                "Your contacts never leave your phone. Flag artwork by JoyPixels.",
+                "Your contacts never leave your phone.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,

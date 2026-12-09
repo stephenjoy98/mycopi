@@ -4,6 +4,13 @@ Everything that changes in Mycopi, newest first. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [1.2.1] - 2026-12-09
+
+### Changed
+
+- About: "Your contacts never leave your phone." now sits on its own just above "Made with", the same as in
+  Location Ticker; the JoyPixels flag credit moved to the Licence row.
+
 ## [1.2.0] - 2026-12-09
 
 ### Added
