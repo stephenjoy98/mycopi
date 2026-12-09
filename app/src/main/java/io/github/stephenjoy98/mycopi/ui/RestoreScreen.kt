@@ -1,5 +1,15 @@
 package io.github.stephenjoy98.mycopi.ui
 
+import androidx.compose.material3.DropdownMenuItem
+
+import androidx.compose.material3.DropdownMenu
+
+import androidx.activity.result.contract.ActivityResultContracts
+
+import androidx.activity.compose.rememberLauncherForActivityResult
+
+import android.Manifest
+
 import android.graphics.BitmapFactory
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
@@ -81,6 +91,11 @@ fun RestoreScreen(onBack: () -> Unit) {
     var undoing by remember { mutableStateOf<ContactSummary?>(null) }
     var removeAll by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
+    var menu by remember { mutableStateOf(false) }
+    var deleteBackups by remember { mutableStateOf(false) }
+    // Removing every picture asks twice: 1 = first question, 2 = "are you sure".
+    var wipeStep by remember { mutableIntStateOf(0) }
+    val storage = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { if (it) wipeStep = 1 }
 
     fun newestBackup(c: ContactSummary) = backups.orEmpty().filter { it.contactId == c.id }.maxByOrNull { it.time }
 
@@ -92,7 +107,28 @@ fun RestoreScreen(onBack: () -> Unit) {
         else if (Assign.remove(context, c)) null else "Contacts didn't let Mycopi remove it"
     }
 
-    PageScaffold("Restore", onBack, snackbar) { padding ->
+    PageScaffold("Restore", onBack, snackbar, actions = {
+        Box {
+            TipIconButton(R.drawable.ic_more_vert, "More", { menu = true })
+            DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                DropdownMenuItem(
+                    text = { Text("Delete all backups…") },
+                    leadingIcon = { MaterialIcon(R.drawable.ic_delete, null) },
+                    enabled = !backups.isNullOrEmpty() && !busy,
+                    onClick = { menu = false; deleteBackups = true },
+                )
+                DropdownMenuItem(
+                    text = { Text("Remove every picture…") },
+                    leadingIcon = { MaterialIcon(R.drawable.ic_delete_sweep, null) },
+                    enabled = !busy,
+                    onClick = {
+                        menu = false
+                        if (Pictures.needsPermission(context)) storage.launch(Manifest.permission.WRITE_EXTERNAL_STORAGE) else wipeStep = 1
+                    },
+                )
+            }
+        }
+    }) { padding ->
         val list = backups
         when {
             list == null -> Box(Modifier.fillMaxSize().padding(padding), Alignment.Center) { CircularProgressIndicator() }
@@ -255,6 +291,74 @@ fun RestoreScreen(onBack: () -> Unit) {
                 }) { Text("Remove all") }
             },
             dismiss = { TextButton(onClick = { removeAll = false }) { Text("Cancel") } },
+        )
+    }
+    if (deleteBackups) {
+        val n = backups.orEmpty().size
+        WideAlertDialog(
+            onDismiss = { deleteBackups = false },
+            title = "Delete all backups?",
+            text = { Text("The $n photos kept in Pictures/Mycopi/Backups are deleted, so they can't be put back any more.") },
+            confirm = {
+                TextButton(onClick = {
+                    deleteBackups = false
+                    busy = true
+                    val targets = backups.orEmpty()
+                    scope.launch {
+                        val deleted = withContext(Dispatchers.IO) { targets.count { Pictures.delete(context, it) } }
+                        busy = false
+                        reload++
+                        snackbar.showSnackbar(if (deleted == targets.size) "Deleted $deleted backups" else "Deleted $deleted of ${targets.size} backups")
+                    }
+                }) { Text("Delete all") }
+            },
+            dismiss = { TextButton(onClick = { deleteBackups = false }) { Text("Cancel") } },
+        )
+    }
+
+    if (wipeStep > 0) {
+        val withPhoto = contacts.orEmpty().filter { it.hasPhoto }
+        WideAlertDialog(
+            onDismiss = { wipeStep = 0 },
+            title = if (wipeStep == 1) "Remove every contact's picture?" else "Are you sure?",
+            text = {
+                Text(
+                    if (wipeStep == 1) {
+                        "All ${withPhoto.size} contacts with a picture go back to none, whoever set it: Mycopi, Micopi, " +
+                            "you, or a synced account. Every photo is backed up to Pictures/Mycopi/Backups first, even " +
+                            "if backups are off, so you can put them back here."
+                    } else {
+                        "This takes the picture off ${withPhoto.size} contacts. Contacts whose photo couldn't be backed " +
+                            "up are left as they are."
+                    },
+                )
+            },
+            confirm = {
+                TextButton(onClick = {
+                    if (wipeStep == 1) { wipeStep = 2; return@TextButton }
+                    wipeStep = 0
+                    busy = true
+                    scope.launch {
+                        var removed = 0
+                        var kept = 0
+                        withContext(Dispatchers.IO) {
+                            for (c in withPhoto) {
+                                val bytes = ContactsRepo.photoBytes(context, c.id)
+                                val safe = bytes != null && Pictures.backUp(context, c.id, c.name, bytes)
+                                if (safe && Assign.remove(context, c)) removed++ else kept++
+                            }
+                        }
+                        busy = false
+                        reload++
+                        ContactsStore.refresh(context, 200)
+                        snackbar.showSnackbar(
+                            if (kept == 0) "Removed $removed pictures. They're all backed up here."
+                            else "Removed $removed pictures; $kept were left because they couldn't be backed up or changed",
+                        )
+                    }
+                }) { Text(if (wipeStep == 1) "Continue" else "Remove every picture") }
+            },
+            dismiss = { TextButton(onClick = { wipeStep = 0 }) { Text("Cancel") } },
         )
     }
     LaunchedEffect(Unit) { ContactsStore.refresh(context) }

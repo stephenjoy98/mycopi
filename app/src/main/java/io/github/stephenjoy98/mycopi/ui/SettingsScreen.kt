@@ -14,8 +14,10 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
@@ -48,6 +50,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
+import io.github.stephenjoy98.mycopi.engine.Letters
+import io.github.stephenjoy98.mycopi.engine.Micopi6
 import io.github.stephenjoy98.mycopi.engine.PictureFactory
 import io.github.stephenjoy98.mycopi.engine.PictureOptions
 import io.github.stephenjoy98.mycopi.engine.Seed
@@ -59,6 +63,26 @@ val Style.label: String
         Style.AUTO -> "Auto (shapes or pixels, per contact)"
         Style.SHAPES -> "Shapes"
         Style.PIXELS -> "Pixels"
+        Style.MATERIAL -> "Material collage"
+        Style.BEAMS -> "Explosive beams"
+        Style.TILES -> "Gallery tiles"
+        Style.MIX -> "Mix"
+    }
+
+/** Short name for buttons where space is tight. */
+val Style.shortLabel: String
+    get() = when (this) {
+        Style.MATERIAL -> "Material"
+        Style.BEAMS -> "Beams"
+        Style.TILES -> "Tiles"
+        else -> label.substringBefore(" (")
+    }
+
+val Letters.label: String
+    get() = when (this) {
+        Letters.NONE -> "None"
+        Letters.FIRST -> "First letter"
+        Letters.INITIALS -> "Initials"
     }
 
 @Composable
@@ -67,7 +91,9 @@ fun SettingsScreen(onBack: () -> Unit, open: (Page) -> Unit) {
     val dynamic by Prefs.dynamicColor.collectAsStateWithLifecycle()
     val expressive by Prefs.expressive.collectAsStateWithLifecycle()
     val style by Prefs.style.collectAsStateWithLifecycle()
-    val showLetter by Prefs.showLetter.collectAsStateWithLifecycle()
+    val letters by Prefs.letters.collectAsStateWithLifecycle()
+    val mix by Prefs.mix.collectAsStateWithLifecycle()
+    var pickLetters by remember { mutableStateOf(false) }
     val size by Prefs.size.collectAsStateWithLifecycle()
     val backups by Prefs.backups.collectAsStateWithLifecycle()
     var pickStyle by remember { mutableStateOf(false) }
@@ -100,8 +126,12 @@ fun SettingsScreen(onBack: () -> Unit, open: (Page) -> Unit) {
             )
 
             SectionHeader("Pictures")
-            SettingRow(R.drawable.ic_category, "Style", style.label, onClick = { pickStyle = true })
-            SettingRow(R.drawable.ic_text_fields, "Show the first letter", checked = showLetter, onChecked = Prefs::setShowLetter)
+            SettingRow(
+                R.drawable.ic_category, "Style",
+                if (style == Style.MIX) "Mix: " + mix.joinToString(", ") { it.shortLabel } else style.label,
+                onClick = { pickStyle = true },
+            )
+            SettingRow(R.drawable.ic_text_fields, "Letters", letters.label, onClick = { pickLetters = true })
             SettingRow(R.drawable.ic_photo_size_select_large, "Picture size", "$size × $size", onClick = { pickSize = true })
 
             SectionHeader("Backups")
@@ -121,7 +151,16 @@ fun SettingsScreen(onBack: () -> Unit, open: (Page) -> Unit) {
     }
 
     if (pickStyle) {
-        StyleDialog(style, showLetter, onPick = { Prefs.setStyle(it); pickStyle = false }) { pickStyle = false }
+        StyleDialog(style, mix, letters) { pickStyle = false }
+    }
+    if (pickLetters) {
+        ChoiceDialog("Letters", Letters.entries.toList(), letters, {
+            when (it) {
+                Letters.NONE -> "None"
+                Letters.FIRST -> "First letter"
+                Letters.INITIALS -> "Initials (up to three)"
+            }
+        }, onPick = { Prefs.setLetters(it); pickLetters = false }) { pickLetters = false }
     }
     if (pickSize) {
         ChoiceDialog("Picture size", Prefs.SIZES, size, { "$it × $it" + if (it == 1080) " (recommended)" else "" },
@@ -201,25 +240,53 @@ private fun sampleVersion(i: Int): Int {
 }
 
 private val STYLE_TEXT = mapOf(
-    Style.AUTO to ("Auto" to "Each contact gets shapes or pixels, picked from their name"),
-    Style.SHAPES to ("Shapes" to "Overlapping plates and circles with a soft texture"),
-    Style.PIXELS to ("Pixels" to "A blocky, mirrored mosaic, like an old game sprite"),
+    Style.SHAPES to "Overlapping plates and circles with a soft texture",
+    Style.PIXELS to "A blocky, mirrored mosaic, like an old game sprite",
+    Style.MATERIAL to "Layered paper-like shapes with soft shadows",
+    Style.BEAMS to "Bright square outlines bursting from a corner",
+    Style.TILES to "A grid of coloured, textured tiles",
 )
 
-/** Choose the default style, with four sample contacts drawn the way each style would draw them. */
+private enum class StyleMode(val label: String) { ONE("One style"), MIX("Mix"), AUTO("Auto") }
+
+/**
+ * Choose how new pictures are drawn: one style for everyone (radio buttons), a mix where each contact gets one of
+ * the ticked styles (checkboxes), or Auto (Shapes or Pixels, as before). Four sample contacts show each choice.
+ */
 @Composable
-private fun StyleDialog(current: Style, showLetter: Boolean, onPick: (Style) -> Unit, onDismiss: () -> Unit) {
+private fun StyleDialog(current: Style, currentMix: Set<Style>, letters: Letters, onDismiss: () -> Unit) {
     val context = LocalContext.current
-    val previews by produceState<Map<Style, List<ImageBitmap>>>(emptyMap(), showLetter) {
+    var mode by remember {
+        mutableStateOf(when (current) { Style.AUTO -> StyleMode.AUTO; Style.MIX -> StyleMode.MIX; else -> StyleMode.ONE })
+    }
+    var ticked by remember { mutableStateOf(currentMix) }
+    fun samples(options: PictureOptions) = SAMPLES.indices.mapNotNull { i ->
+        PictureFactory.make(context, Seed(SAMPLES[i], null, Seed.NO_PHONE, null), sampleVersion(i), options)?.asImageBitmap()
+    }
+    val previews by produceState<Map<Style, List<ImageBitmap>>>(emptyMap(), letters) {
         value = withContext(Dispatchers.Default) {
-            Style.entries.associateWith { st ->
-                SAMPLES.indices.mapNotNull { i ->
-                    PictureFactory.make(context, Seed(SAMPLES[i], null, Seed.NO_PHONE, null), sampleVersion(i),
-                        PictureOptions(st, showLetter, 168))?.asImageBitmap()
+            (Micopi6.ORDER + Style.AUTO).associateWith { st -> samples(PictureOptions(st, letters, 168)) }
+        }
+    }
+    val mixPreview by produceState<List<ImageBitmap>?>(null, letters, ticked) {
+        value = null
+        value = withContext(Dispatchers.Default) { samples(PictureOptions(Style.MIX, letters, 168, ticked)) }
+    }
+
+    @Composable
+    fun SampleRow(images: List<ImageBitmap>?, size: Int = 48) {
+        Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            SAMPLES.indices.forEach { i ->
+                val img = images?.getOrNull(i)
+                if (img != null) {
+                    Image(img, SAMPLES[i], Modifier.size(size.dp).clip(CircleShape))
+                } else {
+                    Box(Modifier.size(size.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceContainerHighest))
                 }
             }
         }
     }
+
     WideAlertDialog(
         onDismiss = onDismiss,
         title = "Style",
@@ -227,37 +294,74 @@ private fun StyleDialog(current: Style, showLetter: Boolean, onPick: (Style) -> 
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 Text("How new pictures are drawn", style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(bottom = 12.dp))
-                Style.entries.forEach { st ->
-                    val (title, text) = STYLE_TEXT.getValue(st)
-                    val selected = st == current
-                    Row(
-                        Modifier.fillMaxWidth()
-                            .clip(MaterialTheme.shapes.large)
-                            .background(if (selected) MaterialTheme.colorScheme.surfaceContainerHighest else Color.Transparent)
-                            .selectable(selected, onClick = { onPick(st) }, role = Role.RadioButton)
-                            .padding(12.dp),
-                    ) {
-                        RadioButton(selected = selected, onClick = null)
-                        Column(Modifier.padding(start = 12.dp)) {
-                            Text(title, style = MaterialTheme.typography.bodyLarge)
-                            Text(text, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                val images = previews[st]
-                                SAMPLES.indices.forEach { i ->
-                                    val img = images?.getOrNull(i)
-                                    if (img != null) {
-                                        Image(img, SAMPLES[i], Modifier.size(48.dp).clip(CircleShape))
-                                    } else {
-                                        Box(Modifier.size(48.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceContainerHighest))
-                                    }
+                SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(bottom = 12.dp)) {
+                    StyleMode.entries.forEachIndexed { i, m ->
+                        SegmentedButton(
+                            selected = mode == m,
+                            onClick = {
+                                mode = m
+                                // Auto has nothing more to choose, so picking it applies it.
+                                if (m == StyleMode.AUTO) Prefs.setStyle(Style.AUTO)
+                            },
+                            shape = SegmentedButtonDefaults.itemShape(i, StyleMode.entries.size),
+                        ) { Text(m.label) }
+                    }
+                }
+                when (mode) {
+                    StyleMode.AUTO -> {
+                        Text(
+                            "Like before: each contact gets Shapes or Pixels, picked from their name.",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        SampleRow(previews[Style.AUTO], 64)
+                    }
+                    else -> {
+                        Micopi6.ORDER.forEach { st ->
+                            val one = mode == StyleMode.ONE
+                            val selected = if (one) st == current else st in ticked
+                            Row(
+                                Modifier.fillMaxWidth()
+                                    .clip(MaterialTheme.shapes.large)
+                                    .background(if (selected) MaterialTheme.colorScheme.surfaceContainerHighest else Color.Transparent)
+                                    .then(
+                                        if (one) Modifier.selectable(selected, onClick = { Prefs.setStyle(st); onDismiss() }, role = Role.RadioButton)
+                                        else Modifier.toggleable(selected, role = Role.Checkbox, onValueChange = { on ->
+                                            val next = if (on) ticked + st else ticked - st
+                                            if (next.isNotEmpty()) ticked = next
+                                        }),
+                                    )
+                                    .padding(12.dp),
+                            ) {
+                                if (one) RadioButton(selected = selected, onClick = null) else Checkbox(checked = selected, onCheckedChange = null)
+                                Column(Modifier.padding(start = 12.dp)) {
+                                    Text(st.label, style = MaterialTheme.typography.bodyLarge)
+                                    Text(STYLE_TEXT.getValue(st), style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    SampleRow(previews[st])
                                 }
                             }
+                            Spacer(Modifier.height(4.dp))
+                        }
+                        if (mode == StyleMode.MIX) {
+                            Text(
+                                "Each contact gets one of the ticked styles:",
+                                style = MaterialTheme.typography.bodyMedium,
+                                modifier = Modifier.padding(top = 12.dp),
+                            )
+                            SampleRow(mixPreview)
                         }
                     }
-                    Spacer(Modifier.height(4.dp))
                 }
             }
         },
-        confirm = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+        confirm = {
+            if (mode == StyleMode.MIX) {
+                TextButton(onClick = { Prefs.setMix(ticked); Prefs.setStyle(Style.MIX); onDismiss() }) { Text("Done") }
+            } else {
+                TextButton(onClick = onDismiss) { Text(if (mode == StyleMode.AUTO) "Done" else "Cancel") }
+            }
+        },
+        dismiss = if (mode == StyleMode.MIX) ({ TextButton(onClick = onDismiss) { Text("Cancel") } }) else null,
     )
 }

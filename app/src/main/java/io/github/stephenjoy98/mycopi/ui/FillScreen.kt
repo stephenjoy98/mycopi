@@ -19,6 +19,10 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
@@ -26,11 +30,15 @@ import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -45,7 +53,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.stephenjoy98.mycopi.R
 import io.github.stephenjoy98.mycopi.contacts.ContactsStore
 import io.github.stephenjoy98.mycopi.data.Prefs
+import io.github.stephenjoy98.mycopi.fill.FillMode
 import io.github.stephenjoy98.mycopi.fill.FillState
+import io.github.stephenjoy98.mycopi.contacts.ContactSummary
 import io.github.stephenjoy98.mycopi.storage.Pictures
 
 /** "Fill in pictures": choose who, then watch the pictures appear. Runs on in the background. */
@@ -55,24 +65,30 @@ fun FillScreen(onClose: () -> Unit) {
     val progress by FillState.progress.collectAsStateWithLifecycle()
     val contacts by ContactsStore.contacts.collectAsStateWithLifecycle()
     val backups by Prefs.backups.collectAsStateWithLifecycle()
-    var everyone by rememberSaveable { mutableStateOf(false) }
+    var mode by rememberSaveable { mutableStateOf(FillMode.MISSING) }
+    var chosen by rememberSaveable { mutableStateOf(emptySet<Long>()) }
+    var choosing by remember { mutableStateOf(false) }
+    val made by Prefs.made.collectAsStateWithLifecycle()
     val all = contacts.orEmpty()
     val missing = all.count { !it.hasPhoto }
+    val madeCount = all.count { it.madeHere(made) }
+    val chosenCount = all.count { it.id in chosen }
+    val replaces = mode == FillMode.EVERYONE || mode == FillMode.CHOSEN
     val notifications = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
-        FillState.start(context, everyone)
+        FillState.start(context, mode, chosen)
     }
     val storage = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
-        FillState.start(context, everyone)
+        FillState.start(context, mode, chosen)
     }
     LaunchedEffect(Unit) { if (contacts == null) ContactsStore.refresh(context) }
 
     fun start() {
         when {
-            everyone && backups && Pictures.needsPermission(context) -> storage.launch(Manifest.permission.WRITE_EXTERNAL_STORAGE)
+            replaces && backups && Pictures.needsPermission(context) -> storage.launch(Manifest.permission.WRITE_EXTERNAL_STORAGE)
             Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
                 context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED ->
                 notifications.launch(Manifest.permission.POST_NOTIFICATIONS)
-            else -> FillState.start(context, everyone)
+            else -> FillState.start(context, mode, chosen)
         }
     }
 
@@ -101,11 +117,17 @@ fun FillScreen(onClose: () -> Unit) {
                     item(span = { GridItemSpan(maxLineSpan) }) {
                         Surface(color = MaterialTheme.colorScheme.surfaceContainer, shape = RoundedCornerShape(20.dp)) {
                             Column(Modifier.padding(vertical = 8.dp)) {
-                                Choice(!everyone, "Only contacts without a picture", "$missing contacts") { everyone = false }
+                                val backupNote = if (backups) "current photos are backed up" else "backups are off, current photos are lost"
+                                Choice(mode == FillMode.MISSING, "Only contacts without a picture", "$missing contacts") { mode = FillMode.MISSING }
                                 Choice(
-                                    everyone, "Every contact",
-                                    "${all.size} contacts · " + if (backups) "current photos are backed up" else "backups are off, current photos are lost",
-                                ) { everyone = true }
+                                    mode == FillMode.MADE, "Redo the pictures Mycopi made",
+                                    "$madeCount contacts · drawn again in the current style",
+                                ) { mode = FillMode.MADE }
+                                Choice(
+                                    mode == FillMode.CHOSEN, "Contacts I choose…",
+                                    if (chosenCount == 0) "Pick from your contacts" else "$chosenCount chosen · $backupNote",
+                                ) { mode = FillMode.CHOSEN; choosing = true }
+                                Choice(mode == FillMode.EVERYONE, "Every contact", "${all.size} contacts · $backupNote") { mode = FillMode.EVERYONE }
                             }
                         }
                     }
@@ -152,7 +174,12 @@ fun FillScreen(onClose: () -> Unit) {
                 when {
                     idle -> Button(
                         onClick = ::start,
-                        enabled = if (everyone) all.isNotEmpty() else missing > 0,
+                        enabled = when (mode) {
+                            FillMode.MISSING -> missing > 0
+                            FillMode.MADE -> madeCount > 0
+                            FillMode.CHOSEN -> chosenCount > 0
+                            FillMode.EVERYONE -> all.isNotEmpty()
+                        },
                         modifier = Modifier.fillMaxWidth().height(56.dp),
                     ) {
                         MaterialIcon(R.drawable.ic_auto_awesome, null)
@@ -170,6 +197,64 @@ fun FillScreen(onClose: () -> Unit) {
             }
         }
     }
+    if (choosing) {
+        ChooseContactsDialog(all, chosen, onDone = { chosen = it; choosing = false }) { choosing = false }
+    }
+}
+
+/** A searchable list of contacts with checkboxes, for "Contacts I choose…". */
+@Composable
+private fun ChooseContactsDialog(
+    contacts: List<ContactSummary>,
+    initial: Set<Long>,
+    onDone: (Set<Long>) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    var picked by remember { mutableStateOf(initial) }
+    var query by remember { mutableStateOf("") }
+    val shown = contacts.filter { query.isBlank() || it.name.contains(query.trim(), ignoreCase = true) }
+    WideAlertDialog(
+        onDismiss = onDismiss,
+        title = "Choose contacts",
+        text = {
+            Column {
+                OutlinedTextField(
+                    value = query,
+                    onValueChange = { query = it },
+                    placeholder = { Text("Search") },
+                    singleLine = true,
+                    leadingIcon = { MaterialIcon(R.drawable.ic_search, null) },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Row(Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text("${picked.size} chosen", style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
+                    TextButton(onClick = { picked = picked + shown.map { it.id } }) { Text("All") }
+                    TextButton(onClick = { picked = picked - shown.map { it.id }.toSet() }) { Text("None") }
+                }
+                LazyColumn(Modifier.fillMaxWidth().heightIn(max = 420.dp)) {
+                    items(shown, key = { it.id }) { c ->
+                        val on = c.id in picked
+                        Row(
+                            Modifier.fillMaxWidth()
+                                .toggleable(on, role = Role.Checkbox, onValueChange = { picked = if (it) picked + c.id else picked - c.id })
+                                .padding(vertical = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Checkbox(checked = on, onCheckedChange = null)
+                            Column(Modifier.padding(start = 12.dp)) {
+                                Text(c.name.ifEmpty { "(no name)" }, style = MaterialTheme.typography.bodyLarge)
+                                Text(if (c.hasPhoto) "Has a picture" else "No picture", style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        confirm = { TextButton(onClick = { onDone(picked) }) { Text("Done") } },
+        dismiss = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+    )
 }
 
 @Composable

@@ -190,6 +190,15 @@ tap text "Another one"
 shot 03-another-one 3
 tap text "Pixels"
 shot 04-pixels 3
+tap text "Material"
+shot 04b-material 3
+tap text "Beams"
+shot 04c-beams 3
+tap text "Tiles"
+shot 04d-tiles 3
+tap text "Initials"
+shot 04e-initials 3
+tap text "First"
 tap text "Auto"
 tap text "Set as contact picture"
 shot 05-picture-set 5
@@ -271,7 +280,13 @@ shot 23-home-again 3
 tap desc "Settings"
 tap_scrolling text "Style"
 shot 24-style-previews 5
-back
+tap text "Mix"
+shot 24b-style-mix 5
+tap text "Done"
+tap_scrolling text "Letters"
+shot 24c-letters 2
+tap text "Initials (up to three)"
+shot 24d-settings-after 2
 back
 
 # A real backup and put-back: make Mycopi forget it made Alex's picture, so replacing it keeps a backup first.

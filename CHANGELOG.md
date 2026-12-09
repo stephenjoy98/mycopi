@@ -4,6 +4,27 @@ Everything that changes in Mycopi, newest first. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [1.2.0] - 2026-12-09
+
+### Added
+
+- Micopi 6's three styles, drawn the way Micopi 6.1.92 drew them: **Material collage** (layered paper-like shapes
+  with soft shadows), **Explosive beams** (bright square outlines bursting from a corner) and **Gallery tiles** (a
+  grid of coloured, textured tiles), with Micopi 6's own textures.
+- Style in Settings now offers **One style** (radio buttons), **Mix** (tick any of the five styles and each contact
+  gets one of them, the way Micopi 6 picked) or **Auto** (Shapes or Pixels, as before), with four sample contacts
+  for each. A contact's page lists every style as chips, plus Mix.
+- **Letters**: None, First letter or Initials (up to three, like Micopi 6).
+- Fill in pictures can **redo the pictures Mycopi made** in the current style, or work on **contacts you choose**
+  from a searchable list.
+- Restore has a menu: **Delete all backups…**, and **Remove every picture…**, which asks twice and backs up every
+  photo first (even with backups off) so you can put them back.
+
+### Changed
+
+- "Show the first letter" became **Letters** (None / First letter / Initials). On is First letter, off is None, so
+  nothing changes for pictures you already have.
+
 ## [1.1.1] - 2026-12-09
 
 ### Fixed

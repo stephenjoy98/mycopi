@@ -28,7 +28,7 @@ object Assign {
             ContactsRepo.photoBytes(context, contact.id)?.let { backedUp = Pictures.backUp(context, contact.id, contact.name, it) }
         }
         val key = ContactsRepo.setPicture(context, contact.id, bitmap) ?: return Result.Refused
-        Prefs.setMade(contact.id, MadePicture(version, options.style, options.showLetter, key, System.currentTimeMillis()))
+        Prefs.setMade(contact.id, MadePicture(version, options.style, options.letters, options.mix, key, System.currentTimeMillis()))
         return Result.Done(bitmap, backedUp)
     }
 

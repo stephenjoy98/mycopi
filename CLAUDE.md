@@ -49,7 +49,7 @@ pictures, SemVer, beta/stable CI, wide dialogs, Material icons, neutral dark def
 
 ## Versioning and releases (SemVer)
 
-- Version only in `gradle.properties` → `appVersion` (currently **1.1.0**). versionCode = MAJOR*10000 + MINOR*100 +
+- Version only in `gradle.properties` → `appVersion` (currently **1.2.0**). versionCode = MAJOR*10000 + MINOR*100 +
   PATCH. Build fails without a `## [x.y.z]` CHANGELOG entry.
 - MAJOR = breaks existing data (e.g. pictures change for the same contact, prefs format), MINOR = features,
   PATCH = fixes. Every user-visible change: bump `appVersion` + CHANGELOG entry (Keep a Changelog, written for users;
@@ -126,3 +126,15 @@ pictures, SemVer, beta/stable CI, wide dialogs, Material icons, neutral dark def
   buttons, every AlertDialog wide (`WideAlertDialog`), neutral near-white accent in the dark default theme. Generated
   pictures keep Micopi's own colours; never theme them.
 - When something can't be done exactly, do the closest sensible thing and say so plainly.
+- 1.1.1: the contact page shows the contact's **current picture** (`ContactsRepo.picture`, keyed on photoKey) until you
+  browse (`browsing`: Another one / style / letters / "Make a new picture"); "Show current picture" goes back. Find
+  online's `PendingSnack` is collected with `snapshotFlow` (keying LaunchedEffect on it cancelled the snackbar).
+- 1.2.0 Micopi 6 (6.1.92, decompiled with jadx): `engine/Micopi6.kt` = `Rng` (Java String.hashCode of
+  name+email+phone+birthday+retry, × (retry or 999), Java LCG; phone "047" → ""), palette (`color(i) = P[i % (len-1)]`),
+  `Painter6` (one Paint whose colour/shader/shadow carry over, like Micopi 6), Material / Beams (+ pixel mirror) /
+  Tiles; broken-corner edge from `java.util.Random(rng.state)` instead of Math.random. Textures in `assets/m6/`
+  (4 and 11 never existed → plain). `Style` = AUTO, SHAPES, PIXELS, MATERIAL, BEAMS, TILES, MIX; MIX picks among
+  `Prefs.mix` in `Micopi6.ORDER` with Micopi 6's RNG (Shapes/Pixels picked → Micopi 4 engine). `Letters` NONE /
+  FIRST / INITIALS replaced `show_letter` (migrated; MadePicture JSON keeps "l" and adds "lt", "m"). `FillMode`
+  MISSING / MADE (current style) / CHOSEN (`FillState.chosen`, in memory) / EVERYONE. Restore ⋮: delete all backups;
+  remove every picture (asks twice, backs up each photo first regardless of the pref, skips any it couldn't back up).

@@ -26,5 +26,16 @@ Micopi's own, unchanged. Changes from the original: ported to Kotlin, drawn at
 a fixed logical size of 1080 px (scaled to the chosen output size) instead of
 a size that depended on the phone's screen, and the first letter made optional.
 
+The Material collage, Explosive beams and Gallery tiles styles in
+engine/Micopi6.kt are a Kotlin port of Micopi 6.1.92's engine (Contact's random
+numbers, ColorCollection, Painter, ImageFactory, MaterialGenerator,
+BeamsGenerator, GalleryGenerator), Copyright (C) Easy Target, Apache License
+2.0, and the textures in app/src/main/assets/m6/ are Micopi 6's own, converted
+from BMP to PNG without changing a pixel. Changes from the original: ported to
+Kotlin, drawn at a fixed logical size of 1080 px, the ragged edge of a "broken
+corner" drawn from the contact's own numbers instead of Math.random() so a
+contact always gets the same picture, and Micopi 4's styles offered in the
+same mix.
+
 Other third-party libraries and icons used by this program remain under their
 own licences; see THIRD_PARTY_NOTICES.md.

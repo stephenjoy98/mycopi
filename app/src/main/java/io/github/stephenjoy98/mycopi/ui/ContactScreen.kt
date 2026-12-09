@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -41,7 +42,7 @@ import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -68,6 +69,7 @@ import io.github.stephenjoy98.mycopi.contacts.Assign
 import io.github.stephenjoy98.mycopi.contacts.ContactsRepo
 import io.github.stephenjoy98.mycopi.contacts.ContactsStore
 import io.github.stephenjoy98.mycopi.data.Prefs
+import io.github.stephenjoy98.mycopi.engine.Letters
 import io.github.stephenjoy98.mycopi.engine.PictureFactory
 import io.github.stephenjoy98.mycopi.engine.PictureOptions
 import io.github.stephenjoy98.mycopi.engine.Seed
@@ -96,7 +98,8 @@ fun ContactScreen(contactId: Long, onBack: () -> Unit, open: (Page) -> Unit) {
     val previous = made[contactId]
     var version by rememberSaveable { mutableStateOf(previous?.version ?: 0) }
     var style by rememberSaveable { mutableStateOf(previous?.style ?: Prefs.style.value) }
-    var showLetter by rememberSaveable { mutableStateOf(previous?.showLetter ?: Prefs.showLetter.value) }
+    var letters by rememberSaveable { mutableStateOf(previous?.letters ?: Prefs.letters.value) }
+    val mix = previous?.takeIf { it.style == Style.MIX }?.mix ?: Prefs.mix.collectAsStateWithLifecycle().value
     var busy by remember { mutableStateOf(false) }
     var confirmReplace by remember { mutableStateOf(false) }
     var menu by remember { mutableStateOf(false) }
@@ -113,11 +116,11 @@ fun ContactScreen(contactId: Long, onBack: () -> Unit, open: (Page) -> Unit) {
     val seed by produceState<Seed?>(null, contact?.id, contact?.name) {
         value = contact?.let { c -> withContext(Dispatchers.IO) { ContactsRepo.seed(context, c) } }
     }
-    val preview by produceState<Bitmap?>(null, seed, version, style, showLetter) {
+    val preview by produceState<Bitmap?>(null, seed, version, style, letters, mix) {
         val s = seed ?: return@produceState
-        value = withContext(Dispatchers.Default) { PictureFactory.make(context, s, version, PictureOptions(style, showLetter, PREVIEW_SIZE)) }
+        value = withContext(Dispatchers.Default) { PictureFactory.make(context, s, version, PictureOptions(style, letters, PREVIEW_SIZE, mix)) }
     }
-    val options = PictureOptions(style, showLetter, Prefs.size.collectAsStateWithLifecycle().value)
+    val options = PictureOptions(style, letters, Prefs.size.collectAsStateWithLifecycle().value, mix)
 
     // A picture set from Find online: say so here, with Undo.
     // (Collected rather than keyed on the value: clearing it used to restart the effect and cancel the snackbar.)
@@ -253,19 +256,31 @@ fun ContactScreen(contactId: Long, onBack: () -> Unit, open: (Page) -> Unit) {
                     TipIconButton(R.drawable.ic_chevron_right, "Next one", { version++; browsing = true })
                 }
             }
-            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(top = 20.dp)) {
-                val styles = listOf(Style.AUTO to "Auto", Style.SHAPES to "Shapes", Style.PIXELS to "Pixels")
-                styles.forEachIndexed { i, (s, label) ->
-                    SegmentedButton(
+            // Seven styles don't fit a segmented row, so they scroll as chips; Mix uses the styles ticked in Settings.
+            Row(
+                Modifier.fillMaxWidth().padding(top = 20.dp).horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Style.entries.forEach { s ->
+                    FilterChip(
                         selected = style == s,
                         onClick = { style = s; browsing = true },
-                        shape = SegmentedButtonDefaults.itemShape(i, styles.size),
-                    ) { Text(label) }
+                        label = { Text(s.shortLabel) },
+                    )
                 }
             }
             Row(Modifier.fillMaxWidth().padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text("Show the first letter", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-                Switch(checked = showLetter, onCheckedChange = { showLetter = it; browsing = true })
+                Text("Letters", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(end = 16.dp))
+                SingleChoiceSegmentedButtonRow(Modifier.weight(1f)) {
+                    val choices = listOf(Letters.NONE to "None", Letters.FIRST to "First", Letters.INITIALS to "Initials")
+                    choices.forEachIndexed { i, (l, label) ->
+                        SegmentedButton(
+                            selected = letters == l,
+                            onClick = { letters = l; browsing = true },
+                            shape = SegmentedButtonDefaults.itemShape(i, choices.size),
+                        ) { Text(label) }
+                    }
+                }
             }
             Button(
                 onClick = {

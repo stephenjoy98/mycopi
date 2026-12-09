@@ -24,6 +24,18 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 
+/** Who "Fill in pictures" works on. */
+enum class FillMode {
+    /** Contacts without a picture. */
+    MISSING,
+    /** Contacts whose picture Mycopi made, drawn again with the current style and letters (Micopi 6's "redo"). */
+    MADE,
+    /** Contacts picked from the list, drawn with the current style and letters. */
+    CHOSEN,
+    /** Everyone. */
+    EVERYONE,
+}
+
 /** Progress of "Fill in pictures", for the screen (same process as the worker). */
 data class FillProgress(
     val running: Boolean = false,
@@ -46,9 +58,14 @@ object FillState {
     /** Clears a finished run so the screen starts from the options again. */
     fun reset() { if (!_progress.value.running) _progress.value = FillProgress() }
 
-    fun start(context: Context, everyone: Boolean) {
+    /** The contacts picked for [FillMode.CHOSEN]; kept here because the list can be too long for WorkManager's data. */
+    @Volatile
+    internal var chosen: Set<Long> = emptySet()
+
+    fun start(context: Context, mode: FillMode, chosen: Set<Long> = emptySet()) {
+        this.chosen = chosen
         _progress.value = FillProgress(running = true)
-        val request = OneTimeWorkRequestBuilder<FillWorker>().setInputData(workDataOf(FillWorker.EVERYONE to everyone)).build()
+        val request = OneTimeWorkRequestBuilder<FillWorker>().setInputData(workDataOf(FillWorker.MODE to mode.name)).build()
         WorkManager.getInstance(context).enqueueUniqueWork(FillWorker.NAME, ExistingWorkPolicy.KEEP, request)
     }
 
@@ -58,13 +75,21 @@ object FillState {
     }
 }
 
-/** Makes and sets pictures for every contact without one (or every contact), in the background. */
+/** Makes and sets pictures for the contacts [FillMode] names, in the background. */
 class FillWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
     override suspend fun doWork(): Result {
-        val everyone = inputData.getBoolean(EVERYONE, false)
+        val mode = FillMode.entries.firstOrNull { it.name == inputData.getString(MODE) } ?: FillMode.MISSING
         val context = applicationContext
         val made = Prefs.made.value
-        val targets = ContactsRepo.all(context).filter { everyone || !it.hasPhoto }
+        val chosen = FillState.chosen
+        val targets = ContactsRepo.all(context).filter {
+            when (mode) {
+                FillMode.MISSING -> !it.hasPhoto
+                FillMode.MADE -> it.madeHere(made)
+                FillMode.CHOSEN -> it.id in chosen
+                FillMode.EVERYONE -> true
+            }
+        }
         FillState.update { FillProgress(running = true, total = targets.size) }
         runCatching { setForeground(foregroundInfo(0, targets.size)) }
             .onFailure { Log.w(NAME, "couldn't run in the foreground", it) }
@@ -74,9 +99,11 @@ class FillWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
         try {
             for (contact in targets) {
                 if (isStopped) break
-                // Keep the version (and style) of pictures Mycopi already set, so filling again doesn't reshuffle them.
+                // Keep the version (and style) of pictures Mycopi already set, so filling again doesn't reshuffle them;
+                // redoing or picking contacts is how you give them the current style instead.
                 val previous = made[contact.id]
-                val opts = if (previous != null) options.copy(style = previous.style, showLetter = previous.showLetter) else options
+                val keepLook = previous != null && (mode == FillMode.MISSING || mode == FillMode.EVERYONE)
+                val opts = if (keepLook) options.copy(style = previous!!.style, letters = previous.letters, mix = previous.mix) else options
                 when (val r = Assign.set(context, contact, previous?.version ?: 0, opts)) {
                     is Assign.Result.Done -> {
                         done++
@@ -131,7 +158,7 @@ class FillWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
 
     companion object {
         const val NAME = "fill"
-        const val EVERYONE = "everyone"
+        const val MODE = "mode"
         private const val CHANNEL = "fill"
         private const val NOTIFICATION_ID = 1
         private const val DONE_ID = 2

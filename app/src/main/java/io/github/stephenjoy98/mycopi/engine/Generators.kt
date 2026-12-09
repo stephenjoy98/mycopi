@@ -13,8 +13,15 @@ import android.graphics.Color
 import java.math.BigInteger
 import java.security.MessageDigest
 
-/** Which of Micopi's two patterns to draw. AUTO lets the contact's data choose, as Micopi did. */
-enum class Style { AUTO, SHAPES, PIXELS }
+/**
+ * Which pattern to draw. AUTO lets the contact's data choose between Shapes and Pixels, as Micopi 4 did. SHAPES and
+ * PIXELS are Micopi 4's; MATERIAL, BEAMS and TILES are Micopi 6's. MIX picks one of the styles checked in Settings
+ * for each contact, the way Micopi 6 did.
+ */
+enum class Style { AUTO, SHAPES, PIXELS, MATERIAL, BEAMS, TILES, MIX }
+
+/** What goes in the middle of the picture: nothing, the first letter, or initials (up to three, as in Micopi 6). */
+enum class Letters { NONE, FIRST, INITIALS }
 
 /**
  * What a picture is made from: the contact's details, exactly as Micopi combined them, so a contact gets the same
@@ -52,8 +59,10 @@ data class Seed(
 /** Options for one picture. */
 data class PictureOptions(
     val style: Style = Style.AUTO,
-    val showLetter: Boolean = true,
+    val letters: Letters = Letters.FIRST,
     val size: Int = 1080,
+    /** The styles a [Style.MIX] picks from. */
+    val mix: Set<Style> = Micopi6.ORDER.toSet(),
 )
 
 object PictureFactory {
@@ -66,8 +75,18 @@ object PictureFactory {
     /** Draws the picture for [seed] at [version]. Returns null for a contact without a name. */
     fun make(context: Context, seed: Seed, version: Int, options: PictureOptions): Bitmap? {
         if (seed.name.isEmpty()) return null
-        Textures.load(context)
+        val style = if (options.style == Style.MIX) Micopi6.pick(seed, version, options.mix) else options.style
         val bitmap = Bitmap.createBitmap(options.size, options.size, Bitmap.Config.ARGB_8888)
+        if (style == Style.MATERIAL || style == Style.BEAMS || style == Style.TILES) {
+            val text = when (options.letters) {
+                Letters.NONE -> ""
+                Letters.FIRST -> seed.name.take(1)
+                Letters.INITIALS -> Micopi6.initials(seed.name)
+            }
+            Micopi6.draw(context, bitmap, LOGICAL_SIZE, seed, version, options.style, options.mix, text)
+            return bitmap
+        }
+        Textures.load(context)
         val canvas = Canvas(bitmap)
         val scale = options.size / LOGICAL_SIZE.toFloat()
         canvas.scale(scale, scale)
@@ -76,14 +95,18 @@ object PictureFactory {
 
         val md5 = seed.md5(version)
         val painter = Painter(canvas, LOGICAL_SIZE)
-        val pixels = when (options.style) {
-            Style.AUTO -> md5[3].code % 4 == 1
-            Style.SHAPES -> false
+        val pixels = when (style) {
             Style.PIXELS -> true
+            Style.SHAPES -> false
+            else -> md5[3].code % 4 == 1
         }
         if (pixels) paintPixels(painter, md5) else paintPlates(painter, md5, seed.firstWord)
         painter.disableShadows()
-        if (options.showLetter) painter.paintChars(firstChar.toString().uppercase(), Color.WHITE)
+        when (options.letters) {
+            Letters.NONE -> Unit
+            Letters.FIRST -> painter.paintChars(firstChar.toString().uppercase(), Color.WHITE)
+            Letters.INITIALS -> painter.paintChars(Micopi6.initials(seed.name).uppercase(), Color.WHITE)
+        }
         return bitmap
     }
 

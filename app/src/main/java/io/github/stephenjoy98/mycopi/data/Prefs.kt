@@ -2,6 +2,8 @@ package io.github.stephenjoy98.mycopi.data
 
 import android.content.Context
 import android.content.SharedPreferences
+import io.github.stephenjoy98.mycopi.engine.Letters
+import io.github.stephenjoy98.mycopi.engine.Micopi6
 import io.github.stephenjoy98.mycopi.engine.PictureOptions
 import io.github.stephenjoy98.mycopi.engine.Style
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -17,7 +19,9 @@ enum class UpdateFrequency { BETA, STABLE, STABLE_FEATURES }
 data class MadePicture(
     val version: Int,
     val style: Style,
-    val showLetter: Boolean,
+    val letters: Letters,
+    /** The styles a [Style.MIX] picked from when it was made. */
+    val mix: Set<Style>,
     /** The contact's PHOTO_FILE_ID (or PHOTO_ID) right after setting it; if it changes, someone replaced it. */
     val photoKey: Long,
     val time: Long,
@@ -35,8 +39,10 @@ object Prefs {
     val expressive: StateFlow<Boolean> = _expressive
     private val _style = MutableStateFlow(Style.AUTO)
     val style: StateFlow<Style> = _style
-    private val _showLetter = MutableStateFlow(true)
-    val showLetter: StateFlow<Boolean> = _showLetter
+    private val _letters = MutableStateFlow(Letters.FIRST)
+    val letters: StateFlow<Letters> = _letters
+    private val _mix = MutableStateFlow(Micopi6.ORDER.toSet())
+    val mix: StateFlow<Set<Style>> = _mix
     private val _size = MutableStateFlow(1080)
     val size: StateFlow<Int> = _size
     private val _backups = MutableStateFlow(true)
@@ -61,7 +67,9 @@ object Prefs {
         _dynamicColor.value = prefs.getBoolean("dynamic_color", false)
         _expressive.value = prefs.getBoolean("expressive", true)
         _style.value = enumOr(prefs.getString("style", null), Style.AUTO)
-        _showLetter.value = prefs.getBoolean("show_letter", true)
+        // 1.2.0 replaced the "Show the first letter" switch: on means First, off means None.
+        _letters.value = enumOr(prefs.getString("letters", null), if (prefs.getBoolean("show_letter", true)) Letters.FIRST else Letters.NONE)
+        _mix.value = readMix(prefs.getString("style_mix", null))
         _size.value = prefs.getInt("size", 1080).takeIf { it in SIZES } ?: 1080
         _backups.value = prefs.getBoolean("backups", true)
         _made.value = readMade(prefs.getString("made", null))
@@ -77,7 +85,16 @@ object Prefs {
     fun setDynamicColor(v: Boolean) { _dynamicColor.value = v; prefs.edit().putBoolean("dynamic_color", v).apply() }
     fun setExpressive(v: Boolean) { _expressive.value = v; prefs.edit().putBoolean("expressive", v).apply() }
     fun setStyle(v: Style) { _style.value = v; prefs.edit().putString("style", v.name).apply() }
-    fun setShowLetter(v: Boolean) { _showLetter.value = v; prefs.edit().putBoolean("show_letter", v).apply() }
+    fun setLetters(v: Letters) { _letters.value = v; prefs.edit().putString("letters", v.name).apply() }
+    fun setMix(v: Set<Style>) {
+        val clean = Micopi6.ORDER.filter { it in v }.toSet()
+        if (clean.isEmpty()) return
+        _mix.value = clean
+        prefs.edit().putString("style_mix", clean.joinToString(",") { it.name }).apply()
+    }
+
+    private fun readMix(text: String?): Set<Style> =
+        text?.split(",")?.mapNotNull { n -> Micopi6.ORDER.firstOrNull { it.name == n } }?.toSet()?.ifEmpty { null } ?: Micopi6.ORDER.toSet()
     fun setSize(v: Int) { _size.value = v; prefs.edit().putInt("size", v).apply() }
     fun setBackups(v: Boolean) { _backups.value = v; prefs.edit().putBoolean("backups", v).apply() }
     fun setAutoUpdate(v: Boolean) { _autoUpdate.value = v; prefs.edit().putBoolean("auto_update", v).apply() }
@@ -90,7 +107,7 @@ object Prefs {
         set(v) { prefs.edit().putString("update_notified", v).apply() }
 
     /** Default options for new pictures. */
-    fun pictureOptions() = PictureOptions(style.value, showLetter.value, size.value)
+    fun pictureOptions() = PictureOptions(style.value, letters.value, size.value, mix.value)
 
     // "What's new": the version the user last saw, and whether this is the first run.
     var lastSeenVersion: String?
@@ -114,7 +131,8 @@ object Prefs {
                 key.toLong() to MadePicture(
                     version = p.optInt("v"),
                     style = enumOr(p.optString("s"), Style.AUTO),
-                    showLetter = p.optBoolean("l", true),
+                    letters = enumOr(p.optString("lt").ifEmpty { null }, if (p.optBoolean("l", true)) Letters.FIRST else Letters.NONE),
+                    mix = readMix(p.optString("m").ifEmpty { null }),
                     photoKey = p.optLong("p", -1),
                     time = p.optLong("t"),
                 )
@@ -125,7 +143,8 @@ object Prefs {
     private fun writeMade(map: Map<Long, MadePicture>): String {
         val o = JSONObject()
         for ((id, p) in map) {
-            o.put(id.toString(), JSONObject().put("v", p.version).put("s", p.style.name).put("l", p.showLetter)
+            o.put(id.toString(), JSONObject().put("v", p.version).put("s", p.style.name).put("l", p.letters != Letters.NONE).put("lt", p.letters.name)
+                .put("m", p.mix.joinToString(",") { it.name })
                 .put("p", p.photoKey).put("t", p.time))
         }
         return o.toString()
