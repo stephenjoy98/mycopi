@@ -33,7 +33,7 @@ object Prefs {
 
     private val _theme = MutableStateFlow(ThemeMode.SYSTEM)
     val theme: StateFlow<ThemeMode> = _theme
-    private val _dynamicColor = MutableStateFlow(false)
+    private val _dynamicColor = MutableStateFlow(true)
     val dynamicColor: StateFlow<Boolean> = _dynamicColor
     private val _expressive = MutableStateFlow(true)
     val expressive: StateFlow<Boolean> = _expressive
@@ -64,7 +64,7 @@ object Prefs {
     fun init(context: Context) {
         prefs = context.getSharedPreferences("mycopi", Context.MODE_PRIVATE)
         _theme.value = enumOr(prefs.getString("theme", null), ThemeMode.SYSTEM)
-        _dynamicColor.value = prefs.getBoolean("dynamic_color", false)
+        _dynamicColor.value = prefs.getBoolean("dynamic_color", true)
         _expressive.value = prefs.getBoolean("expressive", true)
         _style.value = enumOr(prefs.getString("style", null), Style.AUTO)
         // 1.2.0 replaced the "Show the first letter" switch: on means First, off means None.

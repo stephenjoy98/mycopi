@@ -27,6 +27,8 @@ Everything that changes in Mycopi, newest first. The format follows
 
 - About: "What it does" folds up (tap it to see every feature), there's a GitHub link, and the credit at the bottom
   now reads "Made with ♥ by @stephenjoy98, with the help of Claude by Anthropic, in 🇨🇦 Canada".
+- "Colours from wallpaper" is on by default, as in my other apps, so they all look the same. If you'd turned it
+  off yourself, it stays off.
 - "Show the first letter" became **Letters** (None / First letter / Initials). On is First letter, off is None, so
   nothing changes for pictures you already have.
 
