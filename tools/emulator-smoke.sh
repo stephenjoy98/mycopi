@@ -269,9 +269,13 @@ shot 20b-updates 5
 back
 tap_scrolling text "About Mycopi"
 shot 21-about 3
+tap text "What it does"
+shot 21b-about-features 2
 tap_scrolling text "Changelog"
 shot 22-changelog 3
 back
+adb shell input swipe 540 1800 540 400 300; adb shell input swipe 540 1800 540 400 300
+shot 22b-about-bottom 2
 back
 back
 shot 23-home-again 3

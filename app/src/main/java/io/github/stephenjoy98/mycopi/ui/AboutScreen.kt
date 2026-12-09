@@ -1,6 +1,31 @@
 package io.github.stephenjoy98.mycopi.ui
 
 import android.content.Intent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.text.InlineTextContent
+import androidx.compose.foundation.text.appendInlineContent
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.text.Placeholder
+import androidx.compose.ui.text.PlaceholderVerticalAlign
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.em
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.sin
 import android.net.Uri
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.Image
@@ -64,6 +89,7 @@ private fun Release.dateLabel(): String? =
 fun AboutScreen(onBack: () -> Unit, open: (Page) -> Unit) {
     val context = LocalContext.current
     fun browse(url: String) = runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
+    var featuresOpen by rememberSaveable { mutableStateOf(false) }
     PageScaffold("About", onBack) { padding ->
         Column(
             Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).navigationBarsPadding().padding(horizontal = 16.dp),
@@ -87,12 +113,27 @@ fun AboutScreen(onBack: () -> Unit, open: (Page) -> Unit) {
                     Text("Version ${BuildConfig.VERSION_NAME}$channel", color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
-            Card {
-                Text("What it does", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(bottom = 8.dp))
-                FEATURES.forEach { (icon, text) ->
-                    Row(Modifier.padding(vertical = 6.dp)) {
-                        MaterialIcon(icon, null, Modifier.size(20.dp), MaterialTheme.colorScheme.onSurfaceVariant)
-                        Text(text, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(start = 14.dp))
+            Card(padding = 0.dp) {
+                // Folded by default, so people who want the list can open it and everyone else can skip past.
+                val turn by animateFloatAsState(if (featuresOpen) 270f else 90f, label = "chevron")
+                Row(
+                    Modifier.fillMaxWidth().clickable { featuresOpen = !featuresOpen }.padding(16.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text("What it does", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                    MaterialIcon(
+                        R.drawable.ic_chevron_right, if (featuresOpen) "Hide features" else "Show features",
+                        Modifier.rotate(turn), MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                AnimatedVisibility(featuresOpen) {
+                    Column(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp)) {
+                        FEATURES.forEach { (icon, text) ->
+                            Row(Modifier.padding(vertical = 6.dp)) {
+                                MaterialIcon(icon, null, Modifier.size(20.dp), MaterialTheme.colorScheme.onSurfaceVariant)
+                                Text(text, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(start = 14.dp))
+                            }
+                        }
                     }
                 }
             }
@@ -106,6 +147,7 @@ fun AboutScreen(onBack: () -> Unit, open: (Page) -> Unit) {
                 )
             }
             Card(padding = 0.dp) {
+                LinkRow(R.drawable.ic_code, "GitHub", "@$GITHUB_USER") { browse(GITHUB_PROFILE) }
                 LinkRow(R.drawable.ic_history, "Changelog", "Everything that changed, version by version") { open(Page.Changelog) }
                 LinkRow(R.drawable.ic_code, "Micopi source", "github.com/easytarget2000/micopi_android") {
                     browse("https://github.com/easytarget2000/micopi_android")
@@ -115,12 +157,83 @@ fun AboutScreen(onBack: () -> Unit, open: (Page) -> Unit) {
                 }
             }
             Text(
-                "Made in Canada by stephenjoy98. Your contacts never leave your phone.",
+                "Your contacts never leave your phone. Flag artwork by JoyPixels.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(vertical = 16.dp),
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+            )
+            MadeWith(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 24.dp)) { browse(GITHUB_PROFILE) }
+        }
+    }
+}
+
+private const val GITHUB_USER = "stephenjoy98"
+private const val GITHUB_PROFILE = "https://github.com/$GITHUB_USER"
+
+/** "Made with ♥ by @stephenjoy98 / with the help of ✳ Claude by Anthropic / in 🇨🇦 Canada", as in heat-map. */
+@Composable
+private fun MadeWith(modifier: Modifier = Modifier, onProfile: () -> Unit) {
+    val inline = mapOf(
+        "heart" to inlineIcon { MaterialIcon(R.drawable.ic_favorite, null, Modifier.size(20.dp), Color(0xFFE53935)) },
+        "claude" to inlineIcon { ClaudeMark(Modifier.size(20.dp)) },
+        "canada" to inlineIcon { Image(painterResource(R.drawable.joy_flag_ca), null, Modifier.size(20.dp)) },
+    )
+    val accent = MaterialTheme.colorScheme.primary
+    val text = buildAnnotatedString {
+        append("Made with ")
+        appendInlineContent("heart", "love")
+        append(" by ")
+        withStyle(SpanStyle(color = accent, fontWeight = FontWeight.SemiBold)) { append("@$GITHUB_USER") }
+        append("\nwith the help of ")
+        appendInlineContent("claude", "Claude logo")
+        append(" ")
+        withStyle(SpanStyle(fontWeight = FontWeight.SemiBold)) { append("Claude") }
+        append(" by Anthropic\nin ")
+        appendInlineContent("canada", "Canadian flag")
+        append(" Canada")
+    }
+    Text(
+        text,
+        inlineContent = inline,
+        style = MaterialTheme.typography.bodyLarge,
+        textAlign = TextAlign.Center,
+        modifier = modifier.clickable(onClick = onProfile),
+    )
+}
+
+// Centred on the middle of the letters, so each picture sits level with the words around it.
+private fun inlineIcon(content: @Composable () -> Unit) = InlineTextContent(
+    Placeholder(width = 1.3.em, height = 1.3.em, placeholderVerticalAlign = PlaceholderVerticalAlign.TextCenter),
+) {
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { content() }
+}
+
+/** A simplified drawing of Claude's spark mark (as in heat-map): tapered rays of uneven length in Claude's orange. */
+@Composable
+private fun ClaudeMark(modifier: Modifier = Modifier) {
+    val orange = Color(0xFFD97757)
+    val rays = floatArrayOf(1f, 0.78f, 0.92f, 0.7f, 1f, 0.82f, 0.9f, 0.74f, 0.96f, 0.8f, 0.88f, 0.72f)
+    Canvas(modifier) {
+        val c = Offset(size.width / 2, size.height / 2)
+        val max = size.minDimension / 2
+        val base = max * 0.12f
+        rays.forEachIndexed { i, len ->
+            val a = (i * 2 * PI / rays.size - PI / 2).toFloat()
+            val tip = Offset(c.x + cos(a) * max * len, c.y + sin(a) * max * len)
+            val side = Offset(-sin(a) * base, cos(a) * base)
+            drawPath(
+                Path().apply {
+                    moveTo(c.x + side.x, c.y + side.y)
+                    lineTo(tip.x + side.x * 0.35f, tip.y + side.y * 0.35f)
+                    lineTo(tip.x - side.x * 0.35f, tip.y - side.y * 0.35f)
+                    lineTo(c.x - side.x, c.y - side.y)
+                    close()
+                },
+                orange,
             )
         }
+        drawCircle(orange, radius = base * 1.4f, center = c)
     }
 }
 

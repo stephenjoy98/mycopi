@@ -24,7 +24,8 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -83,7 +84,7 @@ import kotlinx.coroutines.withContext
 import java.io.File
 
 /** One contact: a large preview, "Another one", style and letter, then set or save it. */
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun ContactScreen(contactId: Long, onBack: () -> Unit, open: (Page) -> Unit) {
     val context = LocalContext.current
@@ -256,10 +257,10 @@ fun ContactScreen(contactId: Long, onBack: () -> Unit, open: (Page) -> Unit) {
                     TipIconButton(R.drawable.ic_chevron_right, "Next one", { version++; browsing = true })
                 }
             }
-            // Seven styles don't fit a segmented row, so they scroll as chips; Mix uses the styles ticked in Settings.
-            Row(
-                Modifier.fillMaxWidth().padding(top = 20.dp).horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            // Seven styles don't fit a segmented row, so they wrap as chips; Mix uses the styles ticked in Settings.
+            FlowRow(
+                Modifier.fillMaxWidth().padding(top = 20.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
             ) {
                 Style.entries.forEach { s ->
                     FilterChip(
