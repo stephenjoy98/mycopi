@@ -190,14 +190,16 @@ tap text "No picture · 7"
 tap desc "Give Ana Ruiz a picture"
 shot 08-quick-fill 4
 
-# Fill in all: options, then run it and wait for the pictures.
-read -r fx fy <<< "$(centre_match prefix "Fill in all")"
-if [ -n "${fx:-}" ]; then
-    adb shell input tap "$fx" "$fy"
-    note "tapped Fill in all at $fx $fy"
-else
-    note "MISSING Fill in all"
+# Fill in all: options, then run it and wait for the pictures. The FAB sometimes isn't in the UI tree, so fall
+# back to its place at the bottom right.
+read -r fx fy <<< "$(centre_match desc "Fill in pictures")"
+if [ -z "${fx:-}" ]; then
+    read -r sw sh <<< "$(adb shell wm size | grep -o '[0-9]*x[0-9]*' | tail -n1 | tr x ' ')"
+    fx=$((sw - sw / 6)); fy=$((sh - sh / 9))
+    note "Fill in pictures button not in the UI tree; tapping its usual place"
 fi
+adb shell input tap "$fx" "$fy"
+note "tapped Fill in pictures at $fx $fy"
 shot 09-fill-options 3
 tap text "Start"
 shot 10-fill-running 3
@@ -221,12 +223,20 @@ tap text "Light"
 shot 16-settings-light 3
 back
 shot 17-contacts-light-wallpaper 3
+tap text "All · 8"
 tap text "Alex Morgan"
 shot 18-contact-light-wallpaper 4
 back
 tap desc "Settings"
 tap text "Dark"
 tap text "Colours from wallpaper"
+shot 18b-settings-dark 2
+back
+shot 18c-contacts-dark 3
+tap text "Alex Morgan"
+shot 18d-contact-dark 4
+back
+tap desc "Settings"
 tap_scrolling text "Picture size"
 shot 19-picture-size 2
 back

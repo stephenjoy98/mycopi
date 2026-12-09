@@ -28,6 +28,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.compose.ui.Modifier
@@ -125,6 +126,8 @@ private fun App(requested: String?, onHandled: () -> Unit) {
     var popping by remember { mutableStateOf(false) }
     var backProgress by remember { mutableFloatStateOf(0f) }
     var whatsNew by remember { mutableStateOf<List<Release>?>(null) }
+    // Keeps each page's saved state (filter, search, scroll) while it's in the stack, so coming back restores it.
+    val saved = rememberSaveableStateHolder()
 
     fun open(page: Page) {
         popping = false
@@ -133,11 +136,15 @@ private fun App(requested: String?, onHandled: () -> Unit) {
 
     fun pop() {
         popping = true
-        if (stack.isNotEmpty()) stack.removeAt(stack.lastIndex)
+        if (stack.isNotEmpty()) {
+            val gone = stack.removeAt(stack.lastIndex)
+            if (gone !in stack) saved.removeState(gone.key())
+        }
     }
 
     LaunchedEffect(requested) {
         if (requested == MainActivity.OPEN_FILL) {
+            stack.toList().forEach { saved.removeState(it.key()) }
             stack.clear()
             open(Page.Fill)
         }
@@ -181,6 +188,7 @@ private fun App(requested: String?, onHandled: () -> Unit) {
             },
         ) {
             Surface(color = MaterialTheme.colorScheme.background, modifier = Modifier.fillMaxSize()) {
+                saved.SaveableStateProvider(page?.key() ?: "contacts") {
                 when (page) {
                     null -> ContactsScreen(::open)
                     is Page.Contact -> ContactScreen(page.id, ::pop, ::open)
@@ -189,6 +197,7 @@ private fun App(requested: String?, onHandled: () -> Unit) {
                     Page.Restore -> RestoreScreen(::pop)
                     Page.About -> AboutScreen(::pop, ::open)
                     Page.Changelog -> ChangelogScreen(::pop)
+                }
                 }
             }
         }

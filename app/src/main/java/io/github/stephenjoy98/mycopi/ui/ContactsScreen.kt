@@ -61,6 +61,8 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -126,6 +128,7 @@ fun ContactsScreen(open: (Page) -> Unit) {
                 ExtendedFloatingActionButton(
                     onClick = { open(Page.Fill) },
                     expanded = fabExpanded,
+                    modifier = Modifier.semantics { contentDescription = "Fill in pictures" },
                     icon = { MaterialIcon(R.drawable.ic_auto_awesome, null) },
                     text = { Text("Fill in all $noPicture") },
                 )
