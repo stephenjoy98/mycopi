@@ -4,6 +4,16 @@ Everything that changes in Mycopi, newest first. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [1.1.1] - 2026-12-09
+
+### Fixed
+
+- A contact's page now shows the picture they actually have, so a picture set from Find online, Restore or
+  Contacts shows up straight away. The new picture appears once you tap "Make a new picture", "Another one" or
+  change the style or letter; "Show current picture" goes back.
+- The "Picture set" message with Undo now shows after setting a picture from Find online (it was cleared before
+  it could appear).
+
 ## [1.1.0] - 2026-12-09
 
 ### Added

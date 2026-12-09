@@ -53,6 +53,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -73,6 +74,8 @@ import io.github.stephenjoy98.mycopi.engine.Seed
 import io.github.stephenjoy98.mycopi.engine.Style
 import io.github.stephenjoy98.mycopi.storage.Pictures
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -98,6 +101,14 @@ fun ContactScreen(contactId: Long, onBack: () -> Unit, open: (Page) -> Unit) {
     var confirmReplace by remember { mutableStateOf(false) }
     var menu by remember { mutableStateOf(false) }
     var confirmRemove by remember { mutableStateOf(false) }
+    // The card shows the contact's current picture until you start making a new one.
+    var browsing by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(contact?.photoKey) { browsing = false }
+    val current by produceState<Bitmap?>(null, contact?.id, contact?.photoKey) {
+        val c = contact
+        value = if (c?.photoKey == null) null else withContext(Dispatchers.IO) { ContactsRepo.picture(context, c.id, PREVIEW_SIZE) }
+    }
+    val showingCurrent = contact?.hasPhoto == true && !browsing
 
     val seed by produceState<Seed?>(null, contact?.id, contact?.name) {
         value = contact?.let { c -> withContext(Dispatchers.IO) { ContactsRepo.seed(context, c) } }
@@ -109,13 +120,14 @@ fun ContactScreen(contactId: Long, onBack: () -> Unit, open: (Page) -> Unit) {
     val options = PictureOptions(style, showLetter, Prefs.size.collectAsStateWithLifecycle().value)
 
     // A picture set from Find online: say so here, with Undo.
-    val pending = PendingSnack.next
-    LaunchedEffect(pending) {
-        if (pending == null || pending.contactId != contactId) return@LaunchedEffect
-        PendingSnack.next = null
-        val undo = pending.undo
-        val result = snackbar.showSnackbar(pending.message, actionLabel = if (undo != null) "Undo" else null, duration = SnackbarDuration.Long)
-        if (result == SnackbarResult.ActionPerformed && undo != null) snackbar.showSnackbar(undo())
+    // (Collected rather than keyed on the value: clearing it used to restart the effect and cancel the snackbar.)
+    LaunchedEffect(contactId) {
+        snapshotFlow { PendingSnack.next }.filterNotNull().filter { it.contactId == contactId }.collect { pending ->
+            PendingSnack.next = null
+            val undo = pending.undo
+            val result = snackbar.showSnackbar(pending.message, actionLabel = if (undo != null) "Undo" else null, duration = SnackbarDuration.Long)
+            if (result == SnackbarResult.ActionPerformed && undo != null) snackbar.showSnackbar(undo())
+        }
     }
 
     fun assign() {
@@ -124,6 +136,7 @@ fun ContactScreen(contactId: Long, onBack: () -> Unit, open: (Page) -> Unit) {
         scope.launch {
             val result = withContext(Dispatchers.Default) { Assign.set(context, c, version, options) }
             busy = false
+            if (result is Assign.Result.Done) browsing = false
             ContactsStore.refresh(context, 200)
             snackbar.showSnackbar(
                 when (result) {
@@ -200,11 +213,11 @@ fun ContactScreen(contactId: Long, onBack: () -> Unit, open: (Page) -> Unit) {
                 modifier = Modifier.fillMaxWidth().widthIn(max = 480.dp).aspectRatio(1f),
             ) {
                 Box(Modifier.padding(40.dp), Alignment.Center) {
-                    Crossfade(preview, label = "preview") { bmp ->
+                    Crossfade(if (showingCurrent) current else preview, label = "preview") { bmp ->
                         if (bmp == null) {
                             Box(Modifier.fillMaxSize().clip(CircleShape).background(MaterialTheme.colorScheme.surfaceContainerHighest))
                         } else {
-                            Image(bmp.asImageBitmap(), "Picture for ${contact.name}", Modifier.fillMaxSize().clip(CircleShape))
+                            Image(bmp.asImageBitmap(), if (showingCurrent) "${contact.name}'s picture now" else "New picture for ${contact.name}", Modifier.fillMaxSize().clip(CircleShape))
                         }
                     }
                 }
@@ -217,23 +230,27 @@ fun ContactScreen(contactId: Long, onBack: () -> Unit, open: (Page) -> Unit) {
             )
             Text(
                 when {
-                    !contact.hasPhoto -> "No picture yet"
-                    contact.madeHere(made) -> "Made with Mycopi"
-                    else -> "Has a photo"
-                } + "  ·  version ${version + 1}",
+                    showingCurrent && contact.madeHere(made) -> "Current picture  ·  made with Mycopi"
+                    showingCurrent -> "Current picture"
+                    !contact.hasPhoto -> "No picture yet  ·  version ${version + 1}"
+                    else -> "New picture  ·  version ${version + 1}"
+                },
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(top = 4.dp),
             )
+            if (contact.hasPhoto && browsing) {
+                TextButton(onClick = { browsing = false }) { Text("Show current picture") }
+            }
             Surface(
                 color = MaterialTheme.colorScheme.surfaceContainerHigh,
                 shape = CircleShape,
                 modifier = Modifier.padding(top = 16.dp),
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    TipIconButton(R.drawable.ic_chevron_left, "Previous one", { version-- }, enabled = version > 0)
-                    TextButton(onClick = { version++ }) { Text("Another one") }
-                    TipIconButton(R.drawable.ic_chevron_right, "Next one", { version++ })
+                    TipIconButton(R.drawable.ic_chevron_left, "Previous one", { version--; browsing = true }, enabled = version > 0)
+                    TextButton(onClick = { version++; browsing = true }) { Text("Another one") }
+                    TipIconButton(R.drawable.ic_chevron_right, "Next one", { version++; browsing = true })
                 }
             }
             SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(top = 20.dp)) {
@@ -241,17 +258,18 @@ fun ContactScreen(contactId: Long, onBack: () -> Unit, open: (Page) -> Unit) {
                 styles.forEachIndexed { i, (s, label) ->
                     SegmentedButton(
                         selected = style == s,
-                        onClick = { style = s },
+                        onClick = { style = s; browsing = true },
                         shape = SegmentedButtonDefaults.itemShape(i, styles.size),
                     ) { Text(label) }
                 }
             }
             Row(Modifier.fillMaxWidth().padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text("Show the first letter", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-                Switch(checked = showLetter, onCheckedChange = { showLetter = it })
+                Switch(checked = showLetter, onCheckedChange = { showLetter = it; browsing = true })
             }
             Button(
                 onClick = {
+                    if (showingCurrent) { browsing = true; return@Button }
                     if (Prefs.backups.value && contact.hasPhoto && needStorage()) return@Button
                     if (contact.hasPhoto && !contact.madeHere(made)) confirmReplace = true else assign()
                 },
@@ -262,7 +280,7 @@ fun ContactScreen(contactId: Long, onBack: () -> Unit, open: (Page) -> Unit) {
                 else {
                     MaterialIcon(R.drawable.ic_account_circle, null)
                     Spacer(Modifier.size(10.dp))
-                    Text("Set as contact picture")
+                    Text(if (showingCurrent) "Make a new picture" else "Set as contact picture")
                 }
             }
             Row(

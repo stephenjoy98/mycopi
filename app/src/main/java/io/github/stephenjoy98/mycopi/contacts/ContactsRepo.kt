@@ -122,6 +122,16 @@ object ContactsRepo {
         return bmp
     }
 
+    /** The contact's picture as it is now, decoded at most [maxSide] px, for showing on the contact page. */
+    fun picture(context: Context, contactId: Long, maxSide: Int): Bitmap? = runCatching {
+        val bytes = photoBytes(context, contactId) ?: return null
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
+        var sample = 1
+        while (maxOf(bounds.outWidth, bounds.outHeight) / (sample * 2) >= maxSide) sample *= 2
+        BitmapFactory.decodeByteArray(bytes, 0, bytes.size, BitmapFactory.Options().apply { inSampleSize = sample })
+    }.getOrNull()
+
     /** The contact's full-size picture as stored (usually JPEG), for backups. */
     fun photoBytes(context: Context, contactId: Long): ByteArray? = runCatching {
         val uri = ContentUris.withAppendedId(ContactsContract.Contacts.CONTENT_URI, contactId)
