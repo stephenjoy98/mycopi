@@ -138,3 +138,7 @@ pictures, SemVer, beta/stable CI, wide dialogs, Material icons, neutral dark def
   FIRST / INITIALS replaced `show_letter` (migrated; MadePicture JSON keeps "l" and adds "lt", "m"). `FillMode`
   MISSING / MADE (current style) / CHOSEN (`FillState.chosen`, in memory) / EVERYONE. Restore ⋮: delete all backups;
   remove every picture (asks twice, backs up each photo first regardless of the pref, skips any it couldn't back up).
+- About page (user's rule for every app, also in heat-map's CLAUDE.md): "What it does" folded by default (title +
+  chevron, tap opens the full FEATURES list); links card starts with GitHub · @stephenjoy98 and Changelog; at the very
+  bottom `MadeWith` ("Made with ♥ by @stephenjoy98 / with the help of ✳ Claude by Anthropic / in 🇨🇦 Canada", taps
+  open GitHub; flag = `drawable-nodpi/joy_flag_ca.png`, JoyPixels, credited in THIRD_PARTY_NOTICES).
