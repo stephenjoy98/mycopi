@@ -22,6 +22,8 @@ whose drawing rules it keeps: a contact gets the picture Micopi would have made.
 - **Restore**: before Mycopi replaces a photo it keeps it in Pictures/Mycopi/Backups, and Restore puts it back. It
   also lists the pictures Mycopi made, so you can take them off one by one or all at once. Its menu deletes all
   backups, or removes every contact's picture after backing each one up.
+- **My other apps**: About lists the other apps from [stephenjoy98/apps](https://github.com/stephenjoy98/apps):
+  installed ones open with a tap, the others show what they do with links to their releases and an Install button.
 - **Look**: light, dark or system theme, colours from your wallpaper (Android 12+) and Material expressive. The
   default theme is a neutral dark theme with a near-white accent.
 - Pictures are composed at 1080 px and scaled to the size you choose (720, 1080 or 1440 px), so a contact looks

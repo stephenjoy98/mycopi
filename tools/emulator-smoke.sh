@@ -200,7 +200,7 @@ tap text "Initials"
 shot 04e-initials 3
 tap text "First"
 tap text "Auto"
-tap text "Set as contact picture"
+tap_scrolling text "Set as contact picture"
 shot 05-picture-set 5
 back
 shot 06-contacts-after-set 3
@@ -309,7 +309,7 @@ sleep 4
 tap text "All · 8"
 tap text "Alex Morgan"
 tap text "Another one"
-tap text "Set as contact picture"
+tap_scrolling text "Set as contact picture"
 tap text "Replace"
 shot 25-replaced-with-backup 5
 back

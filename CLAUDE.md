@@ -142,3 +142,12 @@ pictures, SemVer, beta/stable CI, wide dialogs, Material icons, neutral dark def
   chevron, tap opens the full FEATURES list); links card starts with GitHub · @stephenjoy98 and Changelog; at the very
   bottom `MadeWith` ("Made with ♥ by @stephenjoy98 / with the help of ✳ Claude by Anthropic / in 🇨🇦 Canada", taps
   open GitHub; flag = `drawable-nodpi/joy_flag_ca.png`, JoyPixels, credited in THIRD_PARTY_NOTICES).
+- Apps list (1.2.0, user's request, shared by every app; also in heat-map's CLAUDE.md): `apps/AppCatalog.kt` +
+  `apps/AppsSection.kt` are written to be copied verbatim into any app (change only the package line and R import;
+  they need `ic_open_in_new` and `ic_download`). Source: https://github.com/stephenjoy98/apps (`apps.json` + `icons/`,
+  fetched from raw.githubusercontent.com, cached in filesDir/cacheDir). Manifest: `<queries>` MAIN/LAUNCHER intent (to
+  see installed apps) + `.apps.CatalogInstallReceiver`; REQUEST_INSTALL_PACKAGES. Install = releases/latest of the
+  app's repo, asset matching `apk` regex, PackageInstaller session (Android asks to confirm). Update only when the
+  latest stable is numerically higher (`isNewer`), so betas newer than stable never "update" backwards.
+- Theme: Theme.kt's colour schemes are identical to heat-map's; both apps have the two switches "Colours from
+  wallpaper" (Monet) and "Material expressive" (shapes, type, springs). Keep them in step across apps.

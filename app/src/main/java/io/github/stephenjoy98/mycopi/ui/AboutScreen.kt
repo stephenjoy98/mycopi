@@ -61,6 +61,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import io.github.stephenjoy98.mycopi.BuildConfig
 import io.github.stephenjoy98.mycopi.R
+import io.github.stephenjoy98.mycopi.apps.AppsSection
 import io.github.stephenjoy98.mycopi.data.Changelog
 import io.github.stephenjoy98.mycopi.data.Release
 import java.time.LocalDate
@@ -79,6 +80,7 @@ private val FEATURES = listOf(
     R.drawable.ic_backup to "Backs up photos before replacing them and puts them back, takes Mycopi's pictures off again, deletes backups, or removes every picture (backed up first)",
     R.drawable.ic_download to "Saves or shares any picture",
     R.drawable.ic_palette to "Light and dark themes, colours from your wallpaper, and Material expressive",
+    R.drawable.ic_open_in_new to "Lists my other apps: open the ones you have, read about and install the others",
     R.drawable.ic_system_update to "Updates itself from GitHub releases: stable, new features only, or beta, by hand or automatically",
 )
 
@@ -156,6 +158,7 @@ fun AboutScreen(onBack: () -> Unit, open: (Page) -> Unit) {
                     browse("https://www.gnu.org/licenses/gpl-3.0.html")
                 }
             }
+            AppsSection(Modifier.fillMaxWidth())
             Text(
                 "Your contacts never leave your phone. Flag artwork by JoyPixels.",
                 style = MaterialTheme.typography.bodySmall,

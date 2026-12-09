@@ -17,6 +17,9 @@ Everything that changes in Mycopi, newest first. The format follows
 - **Letters**: None, First letter or Initials (up to three, like Micopi 6).
 - Fill in pictures can **redo the pictures Mycopi made** in the current style, or work on **contacts you choose**
   from a searchable list.
+- About lists my other apps at the bottom: **My apps** (installed, tap to open, hold for details) and **More apps
+  by @stephenjoy98** (tap for what it does, its GitHub releases, and Install, which downloads the latest stable
+  release and hands it to Android's installer). The list comes from github.com/stephenjoy98/apps.
 - Restore has a menu: **Delete all backups…**, and **Remove every picture…**, which asks twice and backs up every
   photo first (even with backups off) so you can put them back.
 
