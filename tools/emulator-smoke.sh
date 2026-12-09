@@ -1,0 +1,261 @@
+#!/usr/bin/env bash
+# Emulator smoke test, run by CI on a booted emulator: installs the debug APK, adds a few test contacts, taps
+# through every screen (contacts, a contact, Another one, Pixels, set a picture, Made here, Fill in pictures,
+# Settings incl. wallpaper colours and light theme, backups, About, Changelog) and saves a screenshot of each,
+# a screen recording, the UI tree where a tap missed, and the logs. Exits non-zero only if the app crashed.
+#
+#   tools/emulator-smoke.sh <debug.apk> <version> [output dir]
+set -uo pipefail
+
+APK=$1
+VERSION=$2
+OUT=${3:-emulator-output}
+PKG=io.github.stephenjoy98.mycopi
+mkdir -p "$OUT"
+NOTES="$OUT/steps.txt"
+: > "$NOTES"
+
+note() { echo "$*" | tee -a "$NOTES"; }
+
+shot() {
+    sleep "${2:-3}"
+    adb exec-out screencap -p > "$OUT/$1.png" && note "screenshot $1"
+}
+
+# The emulator itself sometimes shows "… isn't responding" (often the launcher); tap Wait so it doesn't block.
+dismiss_system_dialogs() {
+    adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1
+    if adb shell cat /sdcard/ui.xml | grep -q "isn't responding\|keeps stopping"; then
+        local xy
+        xy=$(adb shell cat /sdcard/ui.xml | python3 -I -c "
+import re, sys
+for m in re.finditer(r'text=\"(Wait|Close app|OK)\"[^>]*bounds=\"\[(\d+),(\d+)\]\[(\d+),(\d+)\]', sys.stdin.read()):
+    x1, y1, x2, y2 = map(int, m.groups()[1:])
+    print((x1 + x2) // 2, (y1 + y2) // 2)
+    break
+")
+        if [ -n "$xy" ]; then
+            # shellcheck disable=SC2086
+            adb shell input tap $xy
+            note "dismissed a system 'not responding' dialog"
+            sleep 2
+        fi
+    fi
+}
+
+# Taps the centre of the first on-screen element whose text (mode text) or content description (mode desc)
+# is exactly $2. Saves the UI tree and notes it if there's no such element.
+tap() {
+    local mode=$1 label=$2
+    dismiss_system_dialogs
+    adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1
+    adb pull /sdcard/ui.xml "$OUT/.ui.xml" > /dev/null 2>&1
+    local xy
+    xy=$(python3 -I - "$OUT/.ui.xml" "$mode" "$label" <<'PY'
+import re, sys, xml.etree.ElementTree as ET
+path, mode, label = sys.argv[1:4]
+attr = "text" if mode == "text" else "content-desc"
+try:
+    root = ET.parse(path).getroot()
+except Exception:
+    sys.exit(0)
+for node in root.iter("node"):
+    if node.get(attr) == label:
+        x1, y1, x2, y2 = map(int, re.findall(r"\d+", node.get("bounds", "")))
+        print((x1 + x2) // 2, (y1 + y2) // 2)
+        break
+PY
+)
+    if [ -n "$xy" ]; then
+        # shellcheck disable=SC2086
+        adb shell input tap $xy
+        note "tapped $mode \"$label\" at $xy"
+    else
+        local name
+        name="missing-$(echo "$label" | tr -c 'A-Za-z0-9' '-')"
+        cp "$OUT/.ui.xml" "$OUT/$name.xml" 2>/dev/null
+        note "MISSING $mode \"$label\" (UI tree saved as $name.xml)"
+    fi
+}
+
+back() { adb shell input keyevent KEYCODE_BACK; sleep "${1:-2}"; }
+
+# Prints "x y" for the centre of the first element whose text is exactly $1 (nothing if there's none).
+centre_of() {
+    adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1
+    adb pull /sdcard/ui.xml "$OUT/.ui.xml" > /dev/null 2>&1
+    python3 -I - "$OUT/.ui.xml" "$1" <<'PY'
+import re, sys, xml.etree.ElementTree as ET
+try:
+    root = ET.parse(sys.argv[1]).getroot()
+except Exception:
+    sys.exit(0)
+for node in root.iter("node"):
+    if node.get("text") == sys.argv[2]:
+        x1, y1, x2, y2 = map(int, re.findall(r"\d+", node.get("bounds", "")))
+        print((x1 + x2) // 2, (y1 + y2) // 2)
+        break
+PY
+}
+
+# Centre of the first element whose text starts with $1 (mode "prefix") or whose content-desc is $1 (mode "desc").
+centre_match() {
+    adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1
+    adb pull /sdcard/ui.xml "$OUT/.ui.xml" > /dev/null 2>&1
+    python3 -I - "$OUT/.ui.xml" "$1" "$2" <<'PY'
+import re, sys, xml.etree.ElementTree as ET
+try:
+    root = ET.parse(sys.argv[1]).getroot()
+except Exception:
+    sys.exit(0)
+mode, want = sys.argv[2], sys.argv[3]
+for node in root.iter("node"):
+    ok = (node.get("text") or "").startswith(want) if mode == "prefix" else node.get("content-desc") == want
+    if ok:
+        x1, y1, x2, y2 = map(int, re.findall(r"\d+", node.get("bounds", "")))
+        print((x1 + x2) // 2, (y1 + y2) // 2)
+        break
+PY
+}
+
+# Like tap, but scrolls down (up to 5 times) until the element is on screen.
+tap_scrolling() {
+    local mode=$1 label=$2 attr
+    [ "$mode" = text ] && attr=text || attr=content-desc
+    for _ in 1 2 3 4 5; do
+        adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1
+        if adb shell cat /sdcard/ui.xml | grep -q "$attr=\"$label\""; then
+            tap "$mode" "$label"
+            return
+        fi
+        adb shell input swipe 540 1700 540 700 300
+        sleep 1
+    done
+    tap "$mode" "$label"
+}
+
+# Adds a phone-only contact with a name and phone number (and an e-mail if given).
+add_contact() {
+    local name=$1 phone=$2 email=${3:-} raw
+    adb shell content insert --uri content://com.android.contacts/raw_contacts --bind account_type:n: --bind account_name:n:
+    raw=$(adb shell content query --uri content://com.android.contacts/raw_contacts --projection _id | grep -o '_id=[0-9]*' | cut -d= -f2 | sort -n | tail -n1)
+    adb shell content insert --uri content://com.android.contacts/data --bind "raw_contact_id:i:$raw" \
+        --bind mimetype:s:vnd.android.cursor.item/name --bind "data1:s:$(printf %q "$name")"
+    adb shell content insert --uri content://com.android.contacts/data --bind "raw_contact_id:i:$raw" \
+        --bind mimetype:s:vnd.android.cursor.item/phone_v2 --bind "data1:s:$phone" --bind data2:i:2
+    if [ -n "$email" ]; then
+        adb shell content insert --uri content://com.android.contacts/data --bind "raw_contact_id:i:$raw" \
+            --bind mimetype:s:vnd.android.cursor.item/email_v2 --bind "data1:s:$email" --bind data2:i:1
+    fi
+    note "added contact $name"
+}
+
+adb wait-for-device
+note "Mycopi $VERSION on $(adb shell getprop ro.build.version.release | tr -d '\r') (API $(adb shell getprop ro.build.version.sdk | tr -d '\r'))"
+
+for c in "Alex Morgan|604-555-0101|alex@example.com" "Ana Ruiz|604-555-0102|" "Chris O'Neil|604-555-0103|chris@example.com" \
+         "Dana Kim|604-555-0104|" "Jordan Lee|604-555-0105|jordan@example.com" "Priya Shah|604-555-0106|" \
+         "Sam|604-555-0107|" "Taylor Brooks|604-555-0108|taylor@example.com"; do
+    IFS='|' read -r n p e <<< "$c"
+    add_contact "$n" "$p" "$e"
+done
+
+# -g grants the runtime permissions it asks for (contacts, notifications).
+adb install -r -g "$APK" | tee -a "$NOTES"
+
+adb logcat -c
+adb shell screenrecord --time-limit 170 --bit-rate 3000000 /sdcard/run.mp4 &
+REC=$!
+
+adb shell am start -W -n "$PKG/.ui.MainActivity" | tee -a "$NOTES"
+dismiss_system_dialogs
+shot 01-contacts-no-picture 6
+
+# One contact: preview, another version, pixels, then set it.
+tap text "Alex Morgan"
+shot 02-contact 4
+tap text "Another one"
+shot 03-another-one 3
+tap text "Pixels"
+shot 04-pixels 3
+tap text "Auto"
+tap text "Set as contact picture"
+shot 05-picture-set 5
+back
+shot 06-contacts-after-set 3
+tap_scrolling text "Made here · 1"
+shot 07-made-here 3
+# The sparkle on a row sets a picture straight away.
+tap text "No picture · 7"
+tap desc "Give Ana Ruiz a picture"
+shot 08-quick-fill 4
+
+# Fill in all: options, then run it and wait for the pictures.
+read -r fx fy <<< "$(centre_match prefix "Fill in all")"
+if [ -n "${fx:-}" ]; then
+    adb shell input tap "$fx" "$fy"
+    note "tapped Fill in all at $fx $fy"
+else
+    note "MISSING Fill in all"
+fi
+shot 09-fill-options 3
+tap text "Start"
+shot 10-fill-running 3
+sleep 15
+shot 11-fill-done 1
+adb shell cmd statusbar expand-notifications
+shot 11b-fill-notification 2
+adb shell cmd statusbar collapse
+sleep 1
+tap text "Done"
+shot 12-contacts-all-filled 3
+tap text "All · 8"
+shot 13-all-contacts 3
+
+# Settings, wallpaper colours, light theme.
+tap desc "Settings"
+shot 14-settings 3
+tap text "Colours from wallpaper"
+shot 15-settings-wallpaper-colours 3
+tap text "Light"
+shot 16-settings-light 3
+back
+shot 17-contacts-light-wallpaper 3
+tap text "Alex Morgan"
+shot 18-contact-light-wallpaper 4
+back
+tap desc "Settings"
+tap text "Dark"
+tap text "Colours from wallpaper"
+tap_scrolling text "Picture size"
+shot 19-picture-size 2
+back
+tap_scrolling text "Restore a backed-up photo"
+shot 20-backups 3
+back
+tap_scrolling text "About Mycopi"
+shot 21-about 3
+tap_scrolling text "Changelog"
+shot 22-changelog 3
+back
+back
+back
+shot 23-home-again 3
+
+kill "$REC" 2> /dev/null
+sleep 3
+adb pull /sdcard/run.mp4 "$OUT/run.mp4" > /dev/null 2>&1 || note "no screen recording"
+
+adb logcat -d > "$OUT/logcat.txt"
+adb logcat -d -b crash > "$OUT/crash.txt"
+rm -f "$OUT/.ui.xml"
+
+if grep -q "Process: $PKG" "$OUT/crash.txt"; then
+    note "CRASH: see crash.txt"
+    exit 1
+fi
+if ! adb shell pidof "$PKG" > /dev/null; then
+    note "The app isn't running at the end of the test"
+    exit 1
+fi
+note "No crashes"

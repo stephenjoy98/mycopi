@@ -1,0 +1,30 @@
+Mycopi
+Copyright (C) 2026 stephenjoy98 (https://github.com/stephenjoy98)
+
+This program is free software: you can redistribute it and/or modify it under
+the terms of the GNU General Public License as published by the Free Software
+Foundation, either version 3 of the License, or (at your option) any later
+version.
+
+This program is distributed in the hope that it will be useful, but WITHOUT ANY
+WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A
+PARTICULAR PURPOSE. See the GNU General Public License for more details.
+
+You should have received a copy of the GNU General Public License along with
+this program (see the LICENSE file). If not, see <https://www.gnu.org/licenses/>.
+
+Based on Micopi
+---------------
+
+Mycopi is based on Micopi (https://github.com/easytarget2000/micopi_android),
+Copyright (C) 2014 Easy Target, licensed under the Apache License, Version 2.0
+(http://www.apache.org/licenses/LICENSE-2.0). The picture generator in
+app/src/main/java/io/github/stephenjoy98/mycopi/engine/ is a Kotlin port of
+Micopi's engine (ColorCollection, Painter, PlatesGenerator, PixelGenerator,
+ImageFactory), and the textures in app/src/main/assets/texture_*.png are
+Micopi's own, unchanged. Changes from the original: ported to Kotlin, drawn at
+a fixed logical size of 1080 px (scaled to the chosen output size) instead of
+a size that depended on the phone's screen, and the first letter made optional.
+
+Other third-party libraries and icons used by this program remain under their
+own licences; see THIRD_PARTY_NOTICES.md.

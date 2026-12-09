@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Mycopi's launcher icon: Micopi-style plates (amber circle, pink triangle, teal pentagon) and an M. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <group android:translateX="1.2" android:translateY="1.6">
+        <path android:fillColor="#33000000" android:pathData="M28,44a15,15 0 1,0 30,0a15,15 0 1,0 -30,0Z" />
+    </group>
+    <path android:fillColor="#FFC107" android:pathData="M28,44a15,15 0 1,0 30,0a15,15 0 1,0 -30,0Z" />
+    <group android:translateX="1.2" android:translateY="1.6">
+        <path android:fillColor="#33000000" android:pathData="M79.66,53.62L50.44,57.25L61.90,30.13Z" />
+    </group>
+    <path android:fillColor="#FF4081" android:pathData="M79.66,53.62L50.44,57.25L61.90,30.13Z" />
+    <group android:translateX="1.2" android:translateY="1.6">
+        <path android:fillColor="#33000000" android:pathData="M73.62,60.23L64.34,80.54L42.15,78.00L37.72,56.11L57.16,45.12Z" />
+    </group>
+    <path android:fillColor="#009688" android:pathData="M73.62,60.23L64.34,80.54L42.15,78.00L37.72,56.11L57.16,45.12Z" />
+    <path android:fillColor="#FFFFFFFF" android:pathData="M39.00,71.00L39.00,39.00L46.50,39.00L54.00,52.00L61.50,39.00L69.00,39.00L69.00,71.00L62.00,71.00L62.00,51.50L56.00,62.00L52.00,62.00L46.00,51.50L46.00,71.00Z" />
+</vector>

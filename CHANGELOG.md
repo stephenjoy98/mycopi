@@ -1,0 +1,25 @@
+# Changelog
+
+Everything that changes in Mycopi, newest first. The format follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow
+[Semantic Versioning](https://semver.org/).
+
+## [1.0.0] - 2026-12-09
+
+### Added
+
+- Mycopi is here: a fresh, Material 3 take on Micopi. It gives contacts without a picture one of their own, made
+  from their name, phone number, e-mail and birthday, the same picture Micopi would have made.
+- Contacts list with search, and filters for contacts with no picture, pictures made here, or everyone. Tap the
+  sparkle on a row to give that contact a picture straight away (with Undo).
+- A page for each contact: a large preview, "Another one" to step through endless versions, Auto, Shapes or
+  Pixels style, and the first letter on or off. Set it as the contact picture, save it to Pictures/Mycopi or
+  share it.
+- Fill in pictures: give every contact without a picture (or every contact) one in the background, with the
+  pictures appearing as they're made and a progress notification.
+- Backups: a photo is kept in Pictures/Mycopi/Backups before Mycopi replaces it, and "Backed-up photos" puts it
+  back. You can also remove a picture.
+- Settings: light, dark or system theme, colours from your wallpaper (Android 12+), Material expressive, default
+  style, first letter and picture size (720, 1080 or 1440 px).
+- Pictures are always composed at 1080 px and scaled, so a contact looks the same on every phone.
+- About page with everything Mycopi does, credits to Micopi, and this changelog. "What's new" shows after updates.

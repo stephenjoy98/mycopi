@@ -1,0 +1,45 @@
+# Mycopi
+
+Mycopi gives every contact in your phone a picture of their own. Contacts without a photo get a colourful
+picture made from their name, phone number, e-mail address and birthday, so each one is different and always the
+same for that person.
+
+Mycopi is a fresh Material 3 take on [Micopi](https://github.com/easytarget2000/micopi_android) by Easy Target,
+whose drawing rules it keeps: a contact gets the picture Micopi would have made.
+
+## Features
+
+- **Contacts**: every contact, filtered to those without a picture by default, with search and "Made here" and
+  "All" filters. The sparkle on a row gives that contact a picture straight away (with Undo).
+- **A contact's page**: a large preview, "Another one" to step through endless versions, Auto, Shapes or Pixels
+  style, the first letter on or off; set it as the contact picture, save it to Pictures/Mycopi, or share it.
+- **Fill in pictures**: gives every contact without a picture (or every contact) one, in the background, with a
+  progress notification.
+- **Backups**: before Mycopi replaces a photo it keeps it in Pictures/Mycopi/Backups; "Backed-up photos" puts
+  it back.
+- **Look**: light, dark or system theme, colours from your wallpaper (Android 12+) and Material expressive. The
+  default theme is a neutral dark theme with a near-white accent.
+- Pictures are composed at 1080 px and scaled to the size you choose (720, 1080 or 1440 px), so a contact looks
+  the same on every phone.
+- Nothing leaves your phone: Mycopi has no internet permission.
+
+## Install
+
+Download `mycopi-X.Y.Z.apk` from [Releases](../../releases). Every push to `main` makes a beta (pre-release);
+stable releases are made on purpose. Needs Android 8.0 or later.
+
+## Build
+
+```
+./gradlew assembleDebug
+```
+
+Kotlin 2.2, Android Gradle Plugin 8.13, Jetpack Compose with Material 3, compileSdk 36, targetSdk 35, minSdk 26.
+The version lives in `gradle.properties` (`appVersion`, Semantic Versioning) and the build refuses to run without
+a matching `## [x.y.z]` entry in `CHANGELOG.md`.
+
+## Licence
+
+GPL-3.0-or-later (see [LICENSE](LICENSE) and [NOTICE](NOTICE)). The picture generator and its textures come from
+Micopi (Copyright (C) 2014 Easy Target, Apache License 2.0). Icons are Google's Material Icons (Apache 2.0). See
+[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

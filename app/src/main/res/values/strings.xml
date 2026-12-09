@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Mycopi</string>
+    <string name="back">Back</string>
+    <string name="fill_channel">Filling in pictures</string>
+    <string name="fill_notification_title">Filling in pictures</string>
+    <string name="fill_progress">%1$d of %2$d</string>
+    <plurals name="fill_done">
+        <item quantity="one">Done: %d picture set</item>
+        <item quantity="other">Done: %d pictures set</item>
+    </plurals>
+</resources>

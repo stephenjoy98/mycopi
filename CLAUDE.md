@@ -1,0 +1,105 @@
+# CLAUDE.md — Mycopi
+
+Working notes for Claude. Read this first; it captures decisions and context from earlier sessions so work can
+continue after the conversation history is compacted. README.md describes features for users; CHANGELOG.md lists
+every release.
+
+## The project
+
+**Mycopi**: an Android app that gives contacts without a photo a generated picture, a Material 3 remake of
+Micopi (Easy Target, 2014, Apache-2.0, https://github.com/easytarget2000/micopi_android). Same owner and the
+**same rules as `stephenjoy98/heat-map`** (the user asked for that on 2026-12-09): mockup first, before/after
+pictures, SemVer, beta/stable CI, wide dialogs, Material icons, neutral dark default theme.
+
+- Owner: **@stephenjoy98** (GitHub), based in Canada. Licence: **GPL-3.0-or-later**; NOTICE credits Micopi
+  (Apache-2.0 is GPLv3-compatible). Keep the Micopi credit in NOTICE, README, THIRD_PARTY_NOTICES and About.
+- Repo: **`stephenjoy98/mycopi`** (the user insisted on this repo for the app). `main` is the default branch and where
+  work goes. If a session is assigned another work branch, branch from the latest `main` and open a PR into `main`.
+  Commit messages end with the Co-Authored-By / Claude-Session trailers from the session's system reminder. No
+  model names in commits or code.
+- Package: `io.github.stephenjoy98.mycopi`. Single `app` module.
+- Toolchain (same as heat-map): Kotlin 2.2.21, AGP 8.13.0, Gradle 8.14.3, compileSdk 36, targetSdk 35, minSdk 26,
+  Compose BOM 2025.09.01, Material 3, WorkManager 2.10.3. No Firebase, no Play services, **no INTERNET permission**.
+
+## Workflow rules from the user (same as heat-map)
+
+- **Mockup first for any UI change**: draw it (Pillow, scratchpad; before/after side by side when something
+  changes), send it with SendUserFile, wait for approval, then code only the approved design. The 1.0.0 design
+  (5 screens) was approved on 2026-12-09; the mockup script used `micopi_gen.py`, a Python port of the generator
+  (kept in the session scratchpad, may be gone: port it again from `engine/` if needed).
+- **Before-and-after pictures in every release** with a visible change: `docs/screenshots/<x.y.z>/<what>.png`,
+  side-by-side labelled PNGs (~1200 px wide, <400 KB) from the ci-screenshots branch (previous vs new run) or
+  mockups. CI's `tools/release_shots.py` adds them to the release notes.
+
+## How to work in this environment
+
+- **The Android SDK is installed locally** at `/opt/android-sdk` (platform 36, build-tools 36; `dl.google.com` was
+  added to the "Main" environment for it). `local.properties` (git-ignored) has `sdk.dir=/opt/android-sdk`; the
+  scratchpad/SDK may be gone in a new container: reinstall with cmdline-tools + `sdkmanager "platform-tools"
+  "platforms;android-36" "build-tools;36.0.0"`. `./gradlew assembleDebug` works locally (~2 min cold).
+- **No emulator locally** (no KVM). CI (`.github/workflows/android.yml`, copied from heat-map) builds debug + release,
+  publishes betas from `main` (`vX.Y.Z-beta.<run>`, newest 3 kept) and stable releases only via workflow_dispatch
+  `stable: true` or `[stable]` in the commit message (only when the user says so). The `emulator` job (API 34
+  google_apis) runs `tools/emulator-smoke.sh`: adds 8 test contacts with `content insert`, installs with `-g`, taps
+  through every screen by text/content-desc, saves PNGs + run.mp4 + logcat; fails only on a crash. Results go to the
+  **`ci-screenshots`** branch: `git fetch origin ci-screenshots` and look at the PNGs before saying a change works.
+  Keep tap labels in the script in sync with UI text (chip labels include counts: "No picture · 7", "Made here · 1").
+- Icons: `tools/make_icons.py` converts outlined SVGs from npm `@material-design-icons/svg` into `res/drawable/ic_*.xml`.
+- Before pushing: build locally, grep for leftovers, re-read the diff.
+
+## Versioning and releases (SemVer)
+
+- Version only in `gradle.properties` → `appVersion` (currently **1.0.0**). versionCode = MAJOR*10000 + MINOR*100 +
+  PATCH. Build fails without a `## [x.y.z]` CHANGELOG entry.
+- MAJOR = breaks existing data (e.g. pictures change for the same contact, prefs format), MINOR = features,
+  PATCH = fixes. Every user-visible change: bump `appVersion` + CHANGELOG entry (Keep a Changelog, written for users;
+  bundled as "What's new" and About → Changelog). Fold follow-ups into an unreleased version's entry.
+- Keep README.md, THIRD_PARTY_NOTICES.md and the About page's `FEATURES` list (ui/AboutScreen.kt) in sync with
+  every release.
+- Signing: `app/signing/dev.keystore` (pkcs12, alias dev, password mycopidev), debug and release; SHA-1
+  4E:22:76:13:91:03:43:03:41:6A:1D:CD:6F:09:6F:84:93:A3:92:0B.
+
+## Architecture (app/src/main/java/io/github/stephenjoy98/mycopi)
+
+- `engine/`: **a faithful port of Micopi's engine; don't change drawing rules** (pictures must stay what Micopi
+  made; a change is MAJOR). `Painter.kt` (ColorCollection palette, Textures from assets `texture_{noise,towel,marble}.png`,
+  BitmapShader MIRROR, shadow layers), `Generators.kt`: `Seed(name, email, phone, birthday)` → `md5(version)` =
+  MD5 of name+email+phone+birthday+(version*9) in ISO-8859-1, hex without leading zeros, padded with the name;
+  nulls concatenate as "null" (Java), no phone = "047". `PictureFactory.make` draws on a **1080 logical canvas
+  scaled to `options.size`** (Micopi used the screen width, so pictures varied by phone). AUTO style = Micopi's
+  `md5[3] % 4 == 1` → pixels, else plates. `Style` AUTO/SHAPES/PIXELS; first letter optional (white, sans-serif).
+- `contacts/`: `ContactsRepo` (list with PHOTO_FILE_ID/PHOTO_ID as `photoKey` (negative = thumbnail-only id),
+  `seed`, thumbnails (LruCache), `photoBytes` (full size), `setPictureBytes` writes `RawContacts.DisplayPhoto` with
+  "rw" for **every raw contact** (read-only accounts skipped) then reads back the photoKey, `removePicture` deletes
+  Photo data rows), `ContactsStore` (StateFlow list, ContentObserver debounced 400 ms, refresh on resume),
+  `Assign` (set = generate → backup non-Mycopi photo if backups on → set → `Prefs.setMade`; remove; restore).
+- `data/Prefs`: SharedPreferences "mycopi" + StateFlows: theme, dynamic_color (off by default), expressive (on),
+  style, show_letter, size (720/1080/1440), backups (on), last_seen_version, `made` JSON (contact id → version,
+  style, letter, photoKey, time). "Made here" = made[id].photoKey == current photoKey (so a photo replaced elsewhere
+  stops counting). `data/Changelog` is heat-map's parser.
+- `storage/Pictures`: Pictures/Mycopi (saved) and Pictures/Mycopi/Backups (`<contactId>_<name>_<yyyyMMdd-HHmmss>.jpg|png`)
+  via MediaStore on 29+, files + WRITE_EXTERNAL_STORAGE (maxSdk 28) on 26–28. After a reinstall MediaStore hides
+  older backups from the app (said in the empty state).
+- `fill/FillWorker`: unique WorkManager job "fill", foreground (dataSync type; manifest merges
+  SystemForegroundService's type), `FillState` StateFlow (done/total/failed/recent 144 px thumbnails) for the
+  screen; keeps a contact's earlier Mycopi version/style when refilling. Notifications open the Fill page through
+  `MainActivity.openIntent(context, page)` (own action + request code per page).
+- `ui/`: `MainActivity` (page stack of `Page` keys in rememberSaveable, AnimatedContent slide, PredictiveBackHandler
+  scaling the page, What's new sheet after updates), `ContactsScreen` (LargeTopAppBar, pill search field, FilterChips
+  with counts, letter column, ✨ quick fill with Undo, ExtendedFAB "Fill in all N", permission empty state),
+  `ContactScreen` (circle preview on a surfaceContainer card, chevrons + "Another one", SegmentedButtons, switch,
+  Set (confirm dialog when replacing a non-Mycopi photo) / Save / Share via FileProvider `${applicationId}.files`,
+  overflow: Open in Contacts, Remove picture, Backed-up photos), `FillScreen`, `SettingsScreen` (`SettingRow`),
+  `RestoreScreen`, `AboutScreen` (+ `ChangelogScreen`, `WhatsNewSheet`, `FEATURES`), `Theme.kt` (heat-map's dark scheme
+  and typography; neutral light scheme; separate "Colours from wallpaper" and "Material expressive" toggles),
+  `Common.kt` (MaterialIcon, TipIconButton with long-press tooltip, PageScaffold, LetterAvatar, WideAlertDialog,
+  EmptyState), `SwipeSnackbar.kt` (from heat-map).
+- Launcher icon: adaptive vector (plates + M) with a monochrome layer; About draws its two layers (painterResource
+  can't draw adaptive icons).
+
+## Style (same as heat-map)
+
+- Material 3, Google Material icons (no emoji), text a size up with no letter spacing, long-press tooltips on icon
+  buttons, every AlertDialog wide (`WideAlertDialog`), neutral near-white accent in the dark default theme. Generated
+  pictures keep Micopi's own colours; never theme them.
+- When something can't be done exactly, do the closest sensible thing and say so plainly.
