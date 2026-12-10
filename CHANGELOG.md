@@ -4,6 +4,12 @@ Everything that changes in Mycopi, newest first. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [1.2.3] - 2026-12-10
+
+### Fixed
+
+- About: "See all" now opens the full feature list on its own page; the sliding sheet jumped while you scrolled it.
+
 ## [1.2.2] - 2026-12-10
 
 ### Changed

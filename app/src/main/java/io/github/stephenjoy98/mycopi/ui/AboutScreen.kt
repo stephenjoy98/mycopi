@@ -5,10 +5,6 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.text.InlineTextContent
 import androidx.compose.foundation.text.appendInlineContent
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
@@ -41,6 +37,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
@@ -89,7 +87,6 @@ private fun Release.dateLabel(): String? =
 fun AboutScreen(onBack: () -> Unit, open: (Page) -> Unit) {
     val context = LocalContext.current
     fun browse(url: String) = runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
-    var featuresOpen by rememberSaveable { mutableStateOf(false) }
     PageScaffold("About", onBack) { padding ->
         Column(
             Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).navigationBarsPadding().padding(horizontal = 16.dp),
@@ -124,7 +121,7 @@ fun AboutScreen(onBack: () -> Unit, open: (Page) -> Unit) {
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            FeaturesCard(onSeeAll = { featuresOpen = true })
+            FeaturesCard(onSeeAll = { open(Page.Features) })
 
             // Links: icon, title, grey line; GitHub, Changelog, the app's own links, Licence. Same in every app.
             Card(padding = 0.dp) {
@@ -164,7 +161,6 @@ fun AboutScreen(onBack: () -> Unit, open: (Page) -> Unit) {
             MadeWith(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 24.dp)) { browse(GITHUB_PROFILE) }
         }
     }
-    if (featuresOpen) FeaturesSheet { featuresOpen = false }
 }
 
 private const val GITHUB_USER = "stephenjoy98"
@@ -317,23 +313,24 @@ private fun FeaturesCard(onSeeAll: () -> Unit) {
     }
 }
 
-/** Every feature, in a sheet that slides up and scrolls on its own, so the About page doesn't move. */
-@OptIn(ExperimentalMaterial3Api::class)
+/** Every feature on its own page (opened from "See all" on About), so the About page itself never shifts. */
 @Composable
-private fun FeaturesSheet(onDismiss: () -> Unit) {
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
-        Column(
-            Modifier.fillMaxWidth().verticalScroll(rememberScrollState())
-                .padding(horizontal = 24.dp).navigationBarsPadding().padding(bottom = 24.dp),
+fun FeaturesScreen(onBack: () -> Unit) {
+    PageScaffold("What it does", onBack) { padding ->
+        LazyColumn(
+            contentPadding = padding,
+            modifier = Modifier.fillMaxSize().navigationBarsPadding().padding(horizontal = 16.dp),
         ) {
-            Text("What it does", style = MaterialTheme.typography.headlineSmall)
-            Text(
-                "${FEATURES.size} features",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(top = 2.dp, bottom = 12.dp),
-            )
-            FEATURES.forEach { (icon, text) -> FeatureRow(icon, text) }
+            item {
+                Text(
+                    "${FEATURES.size} features",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(bottom = 8.dp),
+                )
+            }
+            items(FEATURES) { (icon, text) -> FeatureRow(icon, text) }
+            item { Spacer(Modifier.height(24.dp)) }
         }
     }
 }

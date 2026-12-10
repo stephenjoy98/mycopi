@@ -56,6 +56,7 @@ sealed interface Page {
     data object Restore : Page
     data object About : Page
     data object Changelog : Page
+    data object Features : Page
     data object Updates : Page
 
     fun key(): String = when (this) {
@@ -66,6 +67,7 @@ sealed interface Page {
         Restore -> "restore"
         About -> "about"
         Changelog -> "changelog"
+        Features -> "features"
         Updates -> "updates"
     }
 
@@ -78,6 +80,7 @@ sealed interface Page {
             key == "restore" -> Restore
             key == "about" -> About
             key == "changelog" -> Changelog
+            key == "features" -> Features
             key == "updates" -> Updates
             else -> null
         }
@@ -242,6 +245,7 @@ private fun App(requested: String?, onHandled: () -> Unit) {
                     Page.Restore -> RestoreScreen(::pop)
                     Page.About -> AboutScreen(::pop, ::open)
                     Page.Changelog -> ChangelogScreen(::pop)
+                    Page.Features -> FeaturesScreen(::pop)
                     Page.Updates -> UpdatesScreen(::pop)
                 }
                 }
