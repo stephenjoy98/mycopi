@@ -4,6 +4,14 @@ Everything that changes in Mycopi, newest first. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [1.2.2] - 2026-12-10
+
+### Changed
+
+- About looks the same as in Location Ticker: a short description under the icon, "What it does" shows the first
+  three features with "See all" sliding up a sheet with the whole list, the links card comes before "Based on
+  Micopi", and a new **Open-source libraries** card lists everything Mycopi is built with.
+
 ## [1.2.1] - 2026-12-09
 
 ### Changed

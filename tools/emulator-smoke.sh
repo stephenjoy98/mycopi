@@ -269,12 +269,15 @@ shot 20b-updates 5
 back
 tap_scrolling text "About Mycopi"
 shot 21-about 3
-tap text "What it does"
+# "See all N features" slides up a sheet with every feature; back closes it.
+xy=$(centre_match prefix "See all")
+if [ -n "$xy" ]; then adb shell input tap $xy; note "tapped See all at $xy"; else note "MISSING \"See all\" features row"; fi
 shot 21b-about-features 2
+back
 tap_scrolling text "Changelog"
 shot 22-changelog 3
 back
-adb shell input swipe 540 1800 540 400 300; adb shell input swipe 540 1800 540 400 300
+for i in 1 2 3 4 5; do adb shell input swipe 540 1800 540 400 300; done
 shot 22b-about-bottom 2
 back
 back

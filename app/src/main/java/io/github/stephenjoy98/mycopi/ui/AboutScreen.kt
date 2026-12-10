@@ -1,8 +1,6 @@
 package io.github.stephenjoy98.mycopi.ui
 
 import android.content.Intent
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.text.InlineTextContent
@@ -11,7 +9,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
@@ -47,6 +44,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -95,8 +93,9 @@ fun AboutScreen(onBack: () -> Unit, open: (Page) -> Unit) {
     PageScaffold("About", onBack) { padding ->
         Column(
             Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).navigationBarsPadding().padding(horizontal = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
+            // Icon at the side, as in every app by @stephenjoy98 (see CLAUDE.md, "About page").
             Row(verticalAlignment = Alignment.CenterVertically) {
                 // painterResource can't draw adaptive icons, so the launcher icon's two layers are drawn here.
                 androidx.compose.foundation.layout.Box(
@@ -112,33 +111,35 @@ fun AboutScreen(onBack: () -> Unit, open: (Page) -> Unit) {
                         "dev" -> " · development build"
                         else -> ""
                     }
-                    Text("Version ${BuildConfig.VERSION_NAME}$channel", color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-            }
-            Card(padding = 0.dp) {
-                // Folded by default, so people who want the list can open it and everyone else can skip past.
-                val turn by animateFloatAsState(if (featuresOpen) 270f else 90f, label = "chevron")
-                Row(
-                    Modifier.fillMaxWidth().clickable { featuresOpen = !featuresOpen }.padding(16.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text("What it does", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-                    MaterialIcon(
-                        R.drawable.ic_chevron_right, if (featuresOpen) "Hide features" else "Show features",
-                        Modifier.rotate(turn), MaterialTheme.colorScheme.onSurfaceVariant,
+                    Text(
+                        "Version ${BuildConfig.VERSION_NAME}$channel",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-                AnimatedVisibility(featuresOpen) {
-                    Column(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp)) {
-                        FEATURES.forEach { (icon, text) ->
-                            Row(Modifier.padding(vertical = 6.dp)) {
-                                MaterialIcon(icon, null, Modifier.size(20.dp), MaterialTheme.colorScheme.onSurfaceVariant)
-                                Text(text, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(start = 14.dp))
-                            }
-                        }
+            }
+            Text(
+                "Mycopi gives every contact without a photo a colourful picture of their own, drawn from their " +
+                    "name the way Micopi did.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            FeaturesCard(onSeeAll = { featuresOpen = true })
+
+            // Links: icon, title, grey line; GitHub, Changelog, the app's own links, Licence. Same in every app.
+            Card(padding = 0.dp) {
+                Column(Modifier.padding(vertical = 8.dp)) {
+                    LinkRow(R.drawable.ic_code, "GitHub", "@$GITHUB_USER") { browse(GITHUB_PROFILE) }
+                    LinkRow(R.drawable.ic_history, "Changelog", "Everything that changed, version by version") { open(Page.Changelog) }
+                    LinkRow(R.drawable.ic_code, "Micopi source", "github.com/easytarget2000/micopi_android") {
+                        browse("https://github.com/easytarget2000/micopi_android")
+                    }
+                    LinkRow(R.drawable.ic_description, "Licence", "GNU GPL 3.0 or later") {
+                        browse("https://github.com/$GITHUB_USER/mycopi/blob/main/LICENSE")
                     }
                 }
             }
+
             Card {
                 Text("Based on Micopi", style = MaterialTheme.typography.titleMedium)
                 Text(
@@ -148,16 +149,9 @@ fun AboutScreen(onBack: () -> Unit, open: (Page) -> Unit) {
                     modifier = Modifier.padding(top = 6.dp),
                 )
             }
-            Card(padding = 0.dp) {
-                LinkRow(R.drawable.ic_code, "GitHub", "@$GITHUB_USER") { browse(GITHUB_PROFILE) }
-                LinkRow(R.drawable.ic_history, "Changelog", "Everything that changed, version by version") { open(Page.Changelog) }
-                LinkRow(R.drawable.ic_code, "Micopi source", "github.com/easytarget2000/micopi_android") {
-                    browse("https://github.com/easytarget2000/micopi_android")
-                }
-                LinkRow(R.drawable.ic_description, "Licence", "GNU GPL 3.0 or later. Icons: Material Icons (Apache 2.0). Flag: JoyPixels") {
-                    browse("https://www.gnu.org/licenses/gpl-3.0.html")
-                }
-            }
+
+            CreditsCard("Open-source libraries", LIBRARIES) { browse(it) }
+
             AppsSection(Modifier.fillMaxWidth())
             // Privacy line, then the credit: the same order and look in every app.
             Text(
@@ -170,6 +164,7 @@ fun AboutScreen(onBack: () -> Unit, open: (Page) -> Unit) {
             MadeWith(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 24.dp)) { browse(GITHUB_PROFILE) }
         }
     }
+    if (featuresOpen) FeaturesSheet { featuresOpen = false }
 }
 
 private const val GITHUB_USER = "stephenjoy98"
@@ -242,7 +237,7 @@ private fun ClaudeMark(modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun Card(padding: androidx.compose.ui.unit.Dp = 16.dp, content: @Composable () -> Unit) {
+private fun Card(padding: androidx.compose.ui.unit.Dp = 20.dp, content: @Composable () -> Unit) {
     Surface(color = MaterialTheme.colorScheme.surfaceContainer, shape = MaterialTheme.shapes.large, modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(padding)) { content() }
     }
@@ -250,11 +245,95 @@ private fun Card(padding: androidx.compose.ui.unit.Dp = 16.dp, content: @Composa
 
 @Composable
 private fun LinkRow(@DrawableRes icon: Int, title: String, subtitle: String, onClick: () -> Unit) {
-    Row(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(
+        Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 20.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
         MaterialIcon(icon, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
-        Column(Modifier.padding(start = 16.dp)) {
+        Column(Modifier.padding(start = 16.dp).weight(1f)) {
             Text(title, style = MaterialTheme.typography.bodyLarge)
-            Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}
+
+private class Credit(val name: String, val licence: String, val url: String)
+
+/** Everything Mycopi is built with or draws on, with its licence (see THIRD_PARTY_NOTICES.md). */
+private val LIBRARIES = listOf(
+    Credit("Jetpack Compose, Material 3 and AndroidX (incl. WorkManager)", "Apache License 2.0", "https://developer.android.com/jetpack/androidx"),
+    Credit("Kotlin and kotlinx.coroutines", "Apache License 2.0", "https://github.com/Kotlin/kotlinx.coroutines"),
+    Credit("Micopi drawing rules and textures", "Apache License 2.0", "https://github.com/easytarget2000/micopi_android"),
+    Credit("Material icons", "Apache License 2.0", "https://github.com/google/material-design-icons"),
+    Credit("JoyPixels emoji artwork (flag)", "JoyPixels Free License, with attribution", "https://www.joypixels.com/licenses"),
+)
+
+@Composable
+private fun CreditsCard(title: String, credits: List<Credit>, open: (String) -> Unit) {
+    Card(padding = 0.dp) {
+        Column(Modifier.padding(vertical = 12.dp)) {
+            Text(title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp))
+            for (c in credits) {
+                Column(Modifier.fillMaxWidth().clickable { open(c.url) }.padding(horizontal = 20.dp, vertical = 10.dp)) {
+                    Text(c.name, style = MaterialTheme.typography.bodyLarge)
+                    Text(c.licence, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun FeatureRow(@DrawableRes icon: Int, text: String) {
+    Row(Modifier.padding(vertical = 6.dp)) {
+        MaterialIcon(icon, null, Modifier.size(20.dp), MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(text, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(start = 14.dp))
+    }
+}
+
+/** "What it does": the first three features, then "See all", which slides up [FeaturesSheet]. Same in every app. */
+@Composable
+private fun FeaturesCard(onSeeAll: () -> Unit) {
+    Card(padding = 0.dp) {
+        Column(Modifier.padding(top = 20.dp)) {
+            Text("What it does", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(horizontal = 20.dp))
+            Column(Modifier.padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 8.dp)) {
+                FEATURES.take(3).forEach { (icon, text) -> FeatureRow(icon, text) }
+            }
+            HorizontalDivider(Modifier.padding(horizontal = 20.dp), color = MaterialTheme.colorScheme.outlineVariant)
+            Row(
+                Modifier.fillMaxWidth().clickable(onClick = onSeeAll).padding(horizontal = 20.dp, vertical = 16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    "See all ${FEATURES.size} features",
+                    style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.weight(1f),
+                )
+                MaterialIcon(R.drawable.ic_chevron_right, null, tint = MaterialTheme.colorScheme.primary)
+            }
+        }
+    }
+}
+
+/** Every feature, in a sheet that slides up and scrolls on its own, so the About page doesn't move. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun FeaturesSheet(onDismiss: () -> Unit) {
+    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+        Column(
+            Modifier.fillMaxWidth().verticalScroll(rememberScrollState())
+                .padding(horizontal = 24.dp).navigationBarsPadding().padding(bottom = 24.dp),
+        ) {
+            Text("What it does", style = MaterialTheme.typography.headlineSmall)
+            Text(
+                "${FEATURES.size} features",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = 2.dp, bottom = 12.dp),
+            )
+            FEATURES.forEach { (icon, text) -> FeatureRow(icon, text) }
         }
     }
 }
