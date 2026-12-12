@@ -1,0 +1,114 @@
+Mycopi 1.2.3 on 14 (API 34)
+added contact Alex Morgan
+added contact Ana Ruiz
+added contact Chris O'Neil
+added contact Dana Kim
+added contact Jordan Lee
+added contact Priya Shah
+added contact Sam
+added contact Taylor Brooks
+Performing Streamed Install
+Success
+Starting: Intent { cmp=io.github.stephenjoy98.mycopi/.ui.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: io.github.stephenjoy98.mycopi/.ui.MainActivity
+TotalTime: 4916
+WaitTime: 4932
+Complete
+screenshot 01-contacts-no-picture
+MISSING text "Alex Morgan" (UI tree saved as missing-Alex-Morgan-.xml)
+screenshot 02-contact
+MISSING text "Another one" (UI tree saved as missing-Another-one-.xml)
+screenshot 03-another-one
+MISSING text "Pixels" (UI tree saved as missing-Pixels-.xml)
+screenshot 04-pixels
+MISSING text "Material" (UI tree saved as missing-Material-.xml)
+screenshot 04b-material
+MISSING text "Beams" (UI tree saved as missing-Beams-.xml)
+screenshot 04c-beams
+MISSING text "Tiles" (UI tree saved as missing-Tiles-.xml)
+screenshot 04d-tiles
+MISSING text "Initials" (UI tree saved as missing-Initials-.xml)
+screenshot 04e-initials
+MISSING text "First" (UI tree saved as missing-First-.xml)
+MISSING text "Auto" (UI tree saved as missing-Auto-.xml)
+MISSING text "Set as contact picture" (UI tree saved as missing-Set-as-contact-picture-.xml)
+screenshot 05-picture-set
+screenshot 06-contacts-after-set
+MISSING text "Made here · 1" (UI tree saved as missing-Made-here----1-.xml)
+screenshot 07-made-here
+MISSING text "No picture · 7" (UI tree saved as missing-No-picture----7-.xml)
+tapped desc "Give Ana Ruiz a picture" at 996 903
+screenshot 08-quick-fill
+tapped Fill in pictures at 855 2221
+screenshot 09-fill-options
+tapped text "Start" at 582 2159
+screenshot 10-fill-running
+screenshot 11-fill-done
+screenshot 11b-fill-notification
+tapped text "Done" at 540 2159
+screenshot 12-contacts-all-filled
+tapped text "All · 8" at 864 552
+screenshot 13-all-contacts
+tapped desc "Settings" at 1006 212
+screenshot 14-settings
+tapped text "Colours from wallpaper" at 376 1010
+screenshot 15-settings-wallpaper-colours
+tapped text "Light" at 593 858
+screenshot 16-settings-light
+screenshot 17-contacts-light-wallpaper
+tapped text "All · 8" at 864 552
+tapped text "Alex Morgan" at 438 699
+screenshot 18-contact-light-wallpaper
+tapped desc "Settings" at 1006 212
+tapped text "Dark" at 889 858
+tapped text "Colours from wallpaper" at 376 1010
+screenshot 18b-settings-dark
+screenshot 18c-contacts-dark
+tapped text "Alex Morgan" at 438 699
+screenshot 18d-contact-dark
+tapped desc "Settings" at 1006 212
+tapped text "Picture size" at 261 1879
+screenshot 19-picture-size
+tapped text "Restore" at 222 1663
+screenshot 20-backups
+tapped text "Updates" at 228 1973
+screenshot 20b-updates
+tapped text "About Mycopi" at 282 2156
+screenshot 21-about
+tapped See all at 508 1906
+screenshot 21b-about-features
+tapped text "Changelog" at 305 2298
+screenshot 22-changelog
+screenshot 22b-about-bottom
+screenshot 23-home-again
+tapped desc "Settings" at 1006 212
+tapped text "Style" at 194 1513
+screenshot 24-style-previews
+tapped text "Mix" at 540 1074
+screenshot 24b-style-mix
+tapped text "Done" at 898 2212
+tapped text "Letters" at 215 1696
+screenshot 24c-letters
+tapped text "Initials (up to three)" at 400 1319
+screenshot 24d-settings-after
+forgot which pictures Mycopi made
+MISSING text "All · 8" (UI tree saved as missing-All----8-.xml)
+MISSING text "Alex Morgan" (UI tree saved as missing-Alex-Morgan-.xml)
+MISSING text "Another one" (UI tree saved as missing-Another-one-.xml)
+MISSING text "Set as contact picture" (UI tree saved as missing-Set-as-contact-picture-.xml)
+MISSING text "Replace" (UI tree saved as missing-Replace-.xml)
+screenshot 25-replaced-with-backup
+tapped desc "Settings" at 1006 212
+tapped text "Restore" at 222 1745
+screenshot 26-restore-page
+MISSING desc "Alex Morgan" (UI tree saved as missing-Alex-Morgan-.xml)
+screenshot 27-put-back-dialog
+MISSING text "Put back" (UI tree saved as missing-Put-back-.xml)
+screenshot 28-put-back-done
+tapped text "All · 8" at 864 783
+tapped text "Alex Morgan" at 438 930
+tapped text "Find online" at 839 2148
+screenshot 29-find-online
+No crashes

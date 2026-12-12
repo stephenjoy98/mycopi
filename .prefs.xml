@@ -1,0 +1,10 @@
+<?xml version='1.0' encoding='utf-8' standalone='yes' ?>
+<map>
+    <string name="last_seen_version">1.2.3</string>
+    <string name="style_mix">SHAPES,PIXELS,MATERIAL,BEAMS,TILES</string>
+    <string name="update_notified">1.2.31c696100289f2b5dd4410484cbd30b9621e8d1cf</string>
+    <boolean name="dynamic_color" value="true" />
+    <string name="theme">DARK</string>
+    <string name="style">MIX</string>
+    <string name="letters">INITIALS</string>
+</map>
