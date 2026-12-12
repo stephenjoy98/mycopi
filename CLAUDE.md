@@ -31,6 +31,27 @@ pictures, SemVer, beta/stable CI, wide dialogs, Material icons, neutral dark def
   side-by-side labelled PNGs (~1200 px wide, <400 KB) from the ci-screenshots branch (previous vs new run) or
   mockups. CI's `tools/release_shots.py` adds them to the release notes.
 
+## Docs in every app (user's rule, 2026-12-12)
+
+Every app built for the user is open source and ships these docs from its first release (Toolkit 0.1.0 is the
+model; copy its files and adapt them). Keep them true with every release, alongside CHANGELOG and `FEATURES`.
+- **Code comments**: KDoc on every public class and function; say *why*, and explain Android quirks where they
+  bite (e.g. why a step waits for window focus). A new developer should be able to change a feature from the
+  comments and docs alone.
+- **README.md** (for users): what the app does, feature by feature; privacy (what leaves the phone and when);
+  install (release APK name, minimum Android); build (`./gradlew assembleDebug testDebugUnitTest`, any Gradle
+  properties); links to the docs below; licence.
+- **docs/ARCHITECTURE.md** (for developers): package layout tree, how pages/navigation work and how to add one,
+  how to add a feature/tool (every file to touch, incl. FEATURES, CHANGELOG, README, smoke test), each subsystem's
+  flow in order, storage (databases, prefs files), background jobs, tests and checks.
+- **CONTRIBUTING.md**: house rules (design/mockup first, Material 3 + Material icons, wide dialogs, privacy by
+  default, SemVer + CHANGELOG entry, comments), the checks to run before a PR, and the GPL contribution line.
+- **NOTICE** (copyright + licence, bundled third-party data) and **THIRD_PARTY_NOTICES.md** (table: component,
+  licence, use; test-only and server-only dependencies listed separately).
+- **CLAUDE.md**: working notes for the next session (rules, toolchain, keystore SHA-1, architecture, open items).
+- Any **server or extra component** gets its own README: endpoints, privacy rules it enforces, step-by-step
+  setup/deploy, local development and test commands, and how to change its format safely.
+
 ## How to work in this environment
 
 - **The Android SDK is installed locally** at `/opt/android-sdk` (platform 36, build-tools 36; `dl.google.com` was
