@@ -57,6 +57,8 @@ import io.github.stephenjoy98.mycopi.engine.PictureOptions
 import io.github.stephenjoy98.mycopi.engine.Seed
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import io.github.stephenjoy98.common.settings.*
+import io.github.stephenjoy98.common.theme.dynamicColorSupported
 
 val Style.label: String
     get() = when (this) {
