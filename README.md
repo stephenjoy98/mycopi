@@ -53,6 +53,9 @@ Kotlin 2.2, Android Gradle Plugin 8.13, Jetpack Compose with Material 3, compile
 The version lives in `gradle.properties` (`appVersion`, Semantic Versioning) and the build refuses to run without
 a matching `## [x.y.z]` entry in `CHANGELOG.md`.
 
+How the code fits together: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). How to change it:
+[CONTRIBUTING.md](CONTRIBUTING.md).
+
 ## Licence
 
 GPL-3.0-or-later (see [LICENSE](LICENSE) and [NOTICE](NOTICE)). The picture generator and its textures come from
