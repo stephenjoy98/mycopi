@@ -90,7 +90,7 @@ model; copy its files and adapt them). Keep them true with every release, alongs
 
 ## Versioning and releases (SemVer)
 
-- Version only in `gradle.properties` → `appVersion` (currently **1.3.0**). versionCode = MAJOR*10000 + MINOR*100 +
+- Version only in `gradle.properties` → `appVersion` (currently **1.3.1**). versionCode = MAJOR*10000 + MINOR*100 +
   PATCH. Build fails without a `## [x.y.z]` CHANGELOG entry.
 - MAJOR = breaks existing data (e.g. pictures change for the same contact, prefs format), MINOR = features,
   PATCH = fixes. Every user-visible change: bump `appVersion` + CHANGELOG entry (Keep a Changelog, written for users;
@@ -186,8 +186,9 @@ model; copy its files and adapt them). Keep them true with every release, alongs
   bottom `MadeWith` ("Made with ♥ by @stephenjoy98 / with the help of ✳ Claude by Anthropic / in 🇨🇦 Canada", taps
   open GitHub; from app-common, flag = its `joy_flag_ca.png`, JoyPixels, credited in THIRD_PARTY_NOTICES).
 - Apps list (1.2.0, user's request, shared by every app; in app-common since 1.3.0): `apps.AppCatalog` +
-  `apps.AppsSection`. Source: https://github.com/stephenjoy98/apps (`apps.json` + `icons/`,
-  fetched from raw.githubusercontent.com, cached in filesDir/cacheDir). Manifest: `<queries>` MAIN/LAUNCHER intent (to
+  `apps.AppsSection`. Source: app-common's `common/src/main/assets/apps/` (`apps.json` + `icons/`,
+  bundled in the APK, refreshed from raw.githubusercontent.com, cached in filesDir/cacheDir; moved from
+  stephenjoy98/apps in 1.3.1). Manifest: `<queries>` MAIN/LAUNCHER intent (to
   see installed apps) + `CatalogInstallReceiver` + REQUEST_INSTALL_PACKAGES, all in app-common's manifest. Install = releases/latest of the
   app's repo, asset matching `apk` regex, PackageInstaller session (Android asks to confirm). Update only when the
   latest stable is numerically higher (`isNewer`), so betas newer than stable never "update" backwards.
