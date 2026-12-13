@@ -65,12 +65,12 @@ model; copy its files and adapt them). Keep them true with every release, alongs
   through every screen by text/content-desc, saves PNGs + run.mp4 + logcat; fails only on a crash. Results go to the
   **`ci-screenshots`** branch: `git fetch origin ci-screenshots` and look at the PNGs before saying a change works.
   Keep tap labels in the script in sync with UI text (chip labels include counts: "No picture · 7", "Made here · 1").
-- Icons: `tools/make_icons.py` converts outlined SVGs from npm `@material-design-icons/svg` into `res/drawable/ic_*.xml`.
+- Icons: `tools/make_icons.py` converts **Round** (filled, rounded corners; every app since 2026-12-13) SVGs from npm `@material-design-icons/svg` into `res/drawable/ic_*.xml`.
 - Before pushing: build locally, grep for leftovers, re-read the diff.
 
 ## Versioning and releases (SemVer)
 
-- Version only in `gradle.properties` → `appVersion` (currently **1.2.3**). versionCode = MAJOR*10000 + MINOR*100 +
+- Version only in `gradle.properties` → `appVersion` (currently **1.3.0**). versionCode = MAJOR*10000 + MINOR*100 +
   PATCH. Build fails without a `## [x.y.z]` CHANGELOG entry.
 - MAJOR = breaks existing data (e.g. pictures change for the same contact, prefs format), MINOR = features,
   PATCH = fixes. Every user-visible change: bump `appVersion` + CHANGELOG entry (Keep a Changelog, written for users;
@@ -174,3 +174,8 @@ model; copy its files and adapt them). Keep them true with every release, alongs
   latest stable is numerically higher (`isNewer`), so betas newer than stable never "update" backwards.
 - Theme: Theme.kt's colour schemes are identical to heat-map's; both apps have the two switches "Colours from
   wallpaper" (Monet) and "Material expressive" (shapes, type, springs). Keep them in step across apps.
+- Settings tiles (1.3.0, mockup approved 2026-12-13, same file in Toolkit and heat-map): `ui/SettingsGroup.kt`
+  (`SettingsGroup(title) { tile(highlight) { SettingRow(..., new = true) } }`: Gmail-style tile per row, 2 dp gaps,
+  outer corners 24 dp expressive / 16 dp, inner 4 dp, `surfaceContainer`; a new feature's tile = `primaryContainer`
+  + `NewBadge`, until people have tried it). Copy verbatim (package line only). Theme order Light · Dark · System
+  (`ThemeChoice` in SettingsScreen.kt).
