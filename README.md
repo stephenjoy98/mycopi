@@ -42,12 +42,19 @@ stable releases are made on purpose. Needs Android 8.0 or later.
 ## Build
 
 ```
-./gradlew assembleDebug
+git clone --recurse-submodules https://github.com/stephenjoy98/mycopi.git
+./gradlew assembleDebug testDebugUnitTest
 ```
+
+The shared look of the owner's apps (theme, settings tiles, About page, icons) comes from the
+[app-common](https://github.com/stephenjoy98/app-common) submodule; after a plain clone run `git submodule update --init`.
 
 Kotlin 2.2, Android Gradle Plugin 8.13, Jetpack Compose with Material 3, compileSdk 36, targetSdk 35, minSdk 26.
 The version lives in `gradle.properties` (`appVersion`, Semantic Versioning) and the build refuses to run without
 a matching `## [x.y.z]` entry in `CHANGELOG.md`.
+
+How the code fits together: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). How to change it:
+[CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Licence
 

@@ -4,6 +4,16 @@ Everything that changes in Mycopi, newest first. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [1.3.0] - 2026-12-13
+
+### Changed
+
+- **Settings look like Gmail's**: every setting is its own rounded tile, grouped under small headings, the same in
+  all my apps. Theme buttons are now in the order Light, Dark, System.
+- **Filled icons** with rounded corners everywhere, instead of outlines, the same in all my apps.
+- Under the hood: the look all my apps share (theme, settings tiles, About page, icons) now comes from one shared
+  library, app-common, so they stay alike.
+
 ## [1.2.3] - 2026-12-10
 
 ### Fixed

@@ -31,6 +31,47 @@ pictures, SemVer, beta/stable CI, wide dialogs, Material icons, neutral dark def
   side-by-side labelled PNGs (~1200 px wide, <400 KB) from the ci-screenshots branch (previous vs new run) or
   mockups. CI's `tools/release_shots.py` adds them to the release notes.
 
+## Docs in every app (user's rule, 2026-12-12)
+
+Every app built for the user is open source and ships these docs from its first release (Toolkit 0.1.0 is the
+model; copy its files and adapt them). Keep them true with every release, alongside CHANGELOG and `FEATURES`.
+- **Code comments**: KDoc on every public class and function; say *why*, and explain Android quirks where they
+  bite (e.g. why a step waits for window focus). A new developer should be able to change a feature from the
+  comments and docs alone.
+- **README.md** (for users): what the app does, feature by feature; privacy (what leaves the phone and when);
+  install (release APK name, minimum Android); build (`./gradlew assembleDebug testDebugUnitTest`, any Gradle
+  properties); links to the docs below; licence.
+- **docs/ARCHITECTURE.md** (for developers): package layout tree, how pages/navigation work and how to add one,
+  how to add a feature/tool (every file to touch, incl. FEATURES, CHANGELOG, README, smoke test), each subsystem's
+  flow in order, storage (databases, prefs files), background jobs, tests and checks.
+- **CONTRIBUTING.md**: house rules (design/mockup first, Material 3 + Material icons, wide dialogs, privacy by
+  default, SemVer + CHANGELOG entry, comments), the checks to run before a PR, and the GPL contribution line.
+- **NOTICE** (copyright + licence, bundled third-party data) and **THIRD_PARTY_NOTICES.md** (table: component,
+  licence, use; test-only and server-only dependencies listed separately).
+- **CLAUDE.md**: working notes for the next session (rules, toolchain, keystore SHA-1, architecture, open items).
+- Any **server or extra component** gets its own README: endpoints, privacy rules it enforces, step-by-step
+  setup/deploy, local development and test commands, and how to change its format safely.
+
+## Shared code: app-common (user's request, 2026-12-13)
+
+- **https://github.com/stephenjoy98/app-common** (public) holds everything the apps share, so one change reaches every
+  app: `AppTheme` (neutral schemes, Colours from wallpaper, Material expressive, `LocalExpressive`, `spatialSpring`),
+  Gmail-style settings tiles (`SettingsGroup(title) { tile(highlight) { SettingRow(..., new = true) } }`, `TiledCard` +
+  `TileGap()`, `NewBadge`), About parts (`AboutCard`, `LinkRow`, `FeaturesCard`, `FeatureRow`, `CreditsCard`, `MadeWith`,
+  `ClaudeMark`, `GITHUB_USER`), the apps list (`AppsSection`, `AppCatalog`, `CatalogInstallReceiver` + its manifest
+  entries), `SwipeSnackbarHost`, the JoyPixels flag and **every `ic_*` icon** (Material **Round**: filled, rounded
+  corners; new ones with app-common's `tools/make_icons.py`; Compose `Icons.Rounded` / `Icons.AutoMirrored.Rounded`).
+- It is the `app-common/` git submodule, built from source as Gradle module `:common` (settings.gradle.kts), with
+  `android.nonTransitiveRClass=false` so app code keeps writing `R.drawable.ic_*`. CI checks it out with
+  `submodules: recursive`; Dependabot (`gitsubmodule`) opens a PR when it moves. Clone with `--recurse-submodules` or
+  run `git submodule update --init`.
+- Change shared things **in app-common** (never fork a copy into an app): edit, build, push its `main`, then in each
+  app `git submodule update --remote app-common`, build, commit (version + CHANGELOG if people will see it). Keep its
+  API stable (new parameters get defaults). The app keeps only its own bits: a thin `ui/Theme.kt` that feeds its prefs
+  to `AppTheme`, its About text, `FEATURES` and `LIBRARIES`. Rules still apply: settings rows are tiles (outer corners
+  24 dp expressive / 16 dp, inner 4 dp, 2 dp gaps), a new feature's tile is highlighted with a NEW badge until people
+  have tried it, theme buttons Light · Dark · System.
+
 ## How to work in this environment
 
 - **The Android SDK is installed locally** at `/opt/android-sdk` (platform 36, build-tools 36; `dl.google.com` was
@@ -44,12 +85,12 @@ pictures, SemVer, beta/stable CI, wide dialogs, Material icons, neutral dark def
   through every screen by text/content-desc, saves PNGs + run.mp4 + logcat; fails only on a crash. Results go to the
   **`ci-screenshots`** branch: `git fetch origin ci-screenshots` and look at the PNGs before saying a change works.
   Keep tap labels in the script in sync with UI text (chip labels include counts: "No picture · 7", "Made here · 1").
-- Icons: `tools/make_icons.py` converts outlined SVGs from npm `@material-design-icons/svg` into `res/drawable/ic_*.xml`.
+- Icons: every `ic_*` lives in app-common (Round set; its `tools/make_icons.py`). Only the launcher icon stays here.
 - Before pushing: build locally, grep for leftovers, re-read the diff.
 
 ## Versioning and releases (SemVer)
 
-- Version only in `gradle.properties` → `appVersion` (currently **1.2.3**). versionCode = MAJOR*10000 + MINOR*100 +
+- Version only in `gradle.properties` → `appVersion` (currently **1.3.0**). versionCode = MAJOR*10000 + MINOR*100 +
   PATCH. Build fails without a `## [x.y.z]` CHANGELOG entry.
 - MAJOR = breaks existing data (e.g. pictures change for the same contact, prefs format), MINOR = features,
   PATCH = fixes. Every user-visible change: bump `appVersion` + CHANGELOG entry (Keep a Changelog, written for users;
@@ -143,13 +184,17 @@ pictures, SemVer, beta/stable CI, wide dialogs, Material icons, neutral dark def
   "Based on Micopi"; "Open-source libraries" `CreditsCard` (keep `LIBRARIES` in sync with dependencies); after the
   apps list, a privacy line alone (bodySmall, onSurfaceVariant, centred, top 8 dp; no credits in it), then at the very
   bottom `MadeWith` ("Made with ♥ by @stephenjoy98 / with the help of ✳ Claude by Anthropic / in 🇨🇦 Canada", taps
-  open GitHub; flag = `drawable-nodpi/joy_flag_ca.png`, JoyPixels, credited in THIRD_PARTY_NOTICES).
-- Apps list (1.2.0, user's request, shared by every app; also in heat-map's CLAUDE.md): `apps/AppCatalog.kt` +
-  `apps/AppsSection.kt` are written to be copied verbatim into any app (change only the package line and R import;
-  they need `ic_open_in_new` and `ic_download`). Source: https://github.com/stephenjoy98/apps (`apps.json` + `icons/`,
+  open GitHub; from app-common, flag = its `joy_flag_ca.png`, JoyPixels, credited in THIRD_PARTY_NOTICES).
+- Apps list (1.2.0, user's request, shared by every app; in app-common since 1.3.0): `apps.AppCatalog` +
+  `apps.AppsSection`. Source: https://github.com/stephenjoy98/apps (`apps.json` + `icons/`,
   fetched from raw.githubusercontent.com, cached in filesDir/cacheDir). Manifest: `<queries>` MAIN/LAUNCHER intent (to
-  see installed apps) + `.apps.CatalogInstallReceiver`; REQUEST_INSTALL_PACKAGES. Install = releases/latest of the
+  see installed apps) + `CatalogInstallReceiver` + REQUEST_INSTALL_PACKAGES, all in app-common's manifest. Install = releases/latest of the
   app's repo, asset matching `apk` regex, PackageInstaller session (Android asks to confirm). Update only when the
   latest stable is numerically higher (`isNewer`), so betas newer than stable never "update" backwards.
-- Theme: Theme.kt's colour schemes are identical to heat-map's; both apps have the two switches "Colours from
-  wallpaper" (Monet) and "Material expressive" (shapes, type, springs). Keep them in step across apps.
+- Theme: app-common's `AppTheme` (ui/Theme.kt only feeds it Prefs.theme, dynamic_color, expressive): the two switches
+  "Colours from wallpaper" (Monet) and "Material expressive" (shapes, type, springs), the same in every app.
+- Settings tiles (1.3.0, mockup approved 2026-12-13, same file in Toolkit and heat-map): `ui/SettingsGroup.kt`
+  (`SettingsGroup(title) { tile(highlight) { SettingRow(..., new = true) } }`: Gmail-style tile per row, 2 dp gaps,
+  outer corners 24 dp expressive / 16 dp, inner 4 dp, `surfaceContainer`; a new feature's tile = `primaryContainer`
+  + `NewBadge`, until people have tried it), from app-common. Theme order Light · Dark · System
+  (`ThemeChoice` in SettingsScreen.kt).
