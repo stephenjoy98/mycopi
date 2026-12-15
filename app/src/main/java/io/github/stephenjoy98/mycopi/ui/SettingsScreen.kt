@@ -1,5 +1,6 @@
 package io.github.stephenjoy98.mycopi.ui
 
+import io.github.stephenjoy98.common.haptics.*
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.shape.CircleShape
@@ -126,6 +127,7 @@ fun SettingsScreen(onBack: () -> Unit, open: (Page) -> Unit) {
                     )
                 }
             }
+            SettingsGroup("Feel") { vibrationTile() }
             SettingsGroup("Pictures") {
                 tile {
                     SettingRow(
@@ -186,7 +188,7 @@ private fun <T> ChoiceDialog(title: String, options: List<T>, current: T, label:
             Column {
                 options.forEach { option ->
                     Row(
-                        Modifier.fillMaxWidth().selectable(option == current, onClick = { onPick(option) }, role = Role.RadioButton)
+                        Modifier.fillMaxWidth().selectable(option == current, onClick = tapped(Haptic.SELECT) { onPick(option) }, role = Role.RadioButton)
                             .padding(vertical = 10.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
@@ -196,7 +198,7 @@ private fun <T> ChoiceDialog(title: String, options: List<T>, current: T, label:
                 }
             }
         },
-        confirm = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+        confirm = { TextButton(onClick = tapped(onClick = onDismiss)) { Text("Cancel") } },
     )
 }
 
@@ -211,7 +213,7 @@ fun ThemeChoice(theme: ThemeMode, onPick: (ThemeMode) -> Unit) {
         modes.forEachIndexed { i, (mode, label) ->
             SegmentedButton(
                 selected = theme == mode,
-                onClick = { onPick(mode) },
+                onClick = tapped(Haptic.SELECT) { onPick(mode) },
                 shape = SegmentedButtonDefaults.itemShape(i, modes.size),
             ) { Text(label) }
         }
@@ -290,7 +292,7 @@ private fun StyleDialog(current: Style, currentMix: Set<Style>, letters: Letters
                     StyleMode.entries.forEachIndexed { i, m ->
                         SegmentedButton(
                             selected = mode == m,
-                            onClick = {
+                            onClick = tapped(Haptic.SELECT) {
                                 mode = m
                                 // Auto has nothing more to choose, so picking it applies it.
                                 if (m == StyleMode.AUTO) Prefs.setStyle(Style.AUTO)
@@ -317,8 +319,8 @@ private fun StyleDialog(current: Style, currentMix: Set<Style>, letters: Letters
                                     .clip(MaterialTheme.shapes.large)
                                     .background(if (selected) MaterialTheme.colorScheme.surfaceContainerHighest else Color.Transparent)
                                     .then(
-                                        if (one) Modifier.selectable(selected, onClick = { Prefs.setStyle(st); onDismiss() }, role = Role.RadioButton)
-                                        else Modifier.toggleable(selected, role = Role.Checkbox, onValueChange = { on ->
+                                        if (one) Modifier.selectable(selected, onClick = tapped(Haptic.SELECT) { Prefs.setStyle(st); onDismiss() }, role = Role.RadioButton)
+                                        else Modifier.toggleable(selected, role = Role.Checkbox, onValueChange = switched { on ->
                                             val next = if (on) ticked + st else ticked - st
                                             if (next.isNotEmpty()) ticked = next
                                         }),
@@ -349,11 +351,11 @@ private fun StyleDialog(current: Style, currentMix: Set<Style>, letters: Letters
         },
         confirm = {
             if (mode == StyleMode.MIX) {
-                TextButton(onClick = { Prefs.setMix(ticked); Prefs.setStyle(Style.MIX); onDismiss() }) { Text("Done") }
+                TextButton(onClick = tapped { Prefs.setMix(ticked); Prefs.setStyle(Style.MIX); onDismiss() }) { Text("Done") }
             } else {
-                TextButton(onClick = onDismiss) { Text(if (mode == StyleMode.AUTO) "Done" else "Cancel") }
+                TextButton(onClick = tapped(onClick = onDismiss)) { Text(if (mode == StyleMode.AUTO) "Done" else "Cancel") }
             }
         },
-        dismiss = if (mode == StyleMode.MIX) ({ TextButton(onClick = onDismiss) { Text("Cancel") } }) else null,
+        dismiss = if (mode == StyleMode.MIX) ({ TextButton(onClick = tapped(onClick = onDismiss)) { Text("Cancel") } }) else null,
     )
 }

@@ -33,10 +33,16 @@ its own action and request code (PendingIntents that differ only in extras are t
 ## Shared code (app-common)
 
 The theme (`AppTheme`, `LocalExpressive`, `spatialSpring`), settings tiles (`SettingsGroup`, `SettingRow`,
-`NewBadge`), About parts (`AboutCard`, `LinkRow`, `FeaturesCard`, `CreditsCard`, `MadeWith`), the apps list and
-`SwipeSnackbarHost` come from app-common, package `io.github.stephenjoy98.common`. Its icons merge into this app's
+`NewBadge`), About parts (`AboutCard`, `LinkRow`, `FeaturesCard`, `CreditsCard`, `MadeWith`), the apps list,
+`SwipeSnackbarHost` and the haptics engine come from app-common, package `io.github.stephenjoy98.common`. Its icons merge into this app's
 `R.drawable` because `android.nonTransitiveRClass=false`. Change them there (see its README), then update the
 submodule here.
+
+Haptics: `io.github.stephenjoy98.common.haptics`. Buttons use `onClick = tapped { … }` (TAP, or
+`tapped(Haptic.SELECT)` for chips, segmented buttons and radio rows, `tapped(Haptic.WARNING)` for what opens a
+destructive question), tick boxes `switched { … }`; screens keep `val haptic = rememberHaptic()` for outcomes
+(`Haptic.CONFIRM` worked, `REJECT` failed or deleted, `OFF` removed, `DONE` Fill finished). `SettingRow` and the About
+parts buzz by themselves, so they are never wrapped. Settings → Feel holds app-common's `vibrationTile()`.
 
 ## Making a picture
 

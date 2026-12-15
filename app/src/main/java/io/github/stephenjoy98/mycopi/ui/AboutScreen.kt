@@ -1,5 +1,6 @@
 package io.github.stephenjoy98.mycopi.ui
 
+import io.github.stephenjoy98.common.haptics.*
 import android.content.Intent
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Box
@@ -76,6 +77,7 @@ private val FEATURES = listOf(
     R.drawable.ic_image_search to "Finds a picture online: Google Images in the app, long-press a picture, fit it to the circle and set it",
     R.drawable.ic_backup to "Backs up photos before replacing them and puts them back, takes Mycopi's pictures off again, deletes backups, or removes every picture (backed up first)",
     R.drawable.ic_download to "Saves or shares any picture",
+    R.drawable.ic_touch_app to "A different vibration for each kind of action: tap, choose, switch, done, warning, failed, finished",
     R.drawable.ic_palette to "Light and dark themes, colours from your wallpaper, and Material expressive",
     R.drawable.ic_open_in_new to "Lists my other apps: open the ones you have, read about and install the others",
     R.drawable.ic_system_update to "Updates itself from GitHub releases: stable, new features only, or beta, by hand or automatically",
@@ -238,7 +240,7 @@ fun WhatsNewSheet(releases: List<Release>, onDismiss: () -> Unit) {
         Column(Modifier.padding(horizontal = 24.dp).verticalScroll(rememberScrollState())) {
             Text("What's new", style = MaterialTheme.typography.headlineSmall)
             releases.forEach { ReleaseNotes(it) }
-            Button(onClick = onDismiss, modifier = Modifier.fillMaxWidth().padding(vertical = 24.dp)) { Text("Got it") }
+            Button(onClick = tapped(onClick = onDismiss), modifier = Modifier.fillMaxWidth().padding(vertical = 24.dp)) { Text("Got it") }
         }
     }
 }

@@ -1,5 +1,6 @@
 package io.github.stephenjoy98.mycopi.ui
 
+import io.github.stephenjoy98.common.haptics.*
 import android.Manifest
 import android.content.Intent
 import android.graphics.Bitmap
@@ -91,6 +92,7 @@ fun ContactScreen(contactId: Long, onBack: () -> Unit, open: (Page) -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val snackbar = remember { SnackbarHostState() }
+    val haptic = rememberHaptic()
     val contacts by ContactsStore.contacts.collectAsStateWithLifecycle()
     val made by Prefs.made.collectAsStateWithLifecycle()
     val contact = contacts?.firstOrNull { it.id == contactId }
@@ -141,6 +143,7 @@ fun ContactScreen(contactId: Long, onBack: () -> Unit, open: (Page) -> Unit) {
         scope.launch {
             val result = withContext(Dispatchers.Default) { Assign.set(context, c, version, options) }
             busy = false
+            haptic(if (result is Assign.Result.Done) Haptic.CONFIRM else Haptic.REJECT)
             if (result is Assign.Result.Done) browsing = false
             ContactsStore.refresh(context, 200)
             snackbar.showSnackbar(
@@ -179,7 +182,7 @@ fun ContactScreen(contactId: Long, onBack: () -> Unit, open: (Page) -> Unit) {
                             DropdownMenuItem(
                                 text = { Text("Open in Contacts") },
                                 leadingIcon = { MaterialIcon(R.drawable.ic_open_in_new, null) },
-                                onClick = {
+                                onClick = tapped {
                                     menu = false
                                     contact?.let { runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, it.uri)) } }
                                 },
@@ -188,13 +191,13 @@ fun ContactScreen(contactId: Long, onBack: () -> Unit, open: (Page) -> Unit) {
                                 DropdownMenuItem(
                                     text = { Text("Remove picture") },
                                     leadingIcon = { MaterialIcon(R.drawable.ic_hide_image, null) },
-                                    onClick = { menu = false; confirmRemove = true },
+                                    onClick = tapped(Haptic.WARNING) { menu = false; confirmRemove = true },
                                 )
                             }
                             DropdownMenuItem(
                                 text = { Text("Restore") },
                                 leadingIcon = { MaterialIcon(R.drawable.ic_restore, null) },
-                                onClick = { menu = false; open(Page.Restore) },
+                                onClick = tapped { menu = false; open(Page.Restore) },
                             )
                         }
                     }
@@ -245,7 +248,7 @@ fun ContactScreen(contactId: Long, onBack: () -> Unit, open: (Page) -> Unit) {
                 modifier = Modifier.padding(top = 4.dp),
             )
             if (contact.hasPhoto && browsing) {
-                TextButton(onClick = { browsing = false }) { Text("Show current picture") }
+                TextButton(onClick = tapped { browsing = false }) { Text("Show current picture") }
             }
             Surface(
                 color = MaterialTheme.colorScheme.surfaceContainerHigh,
@@ -254,7 +257,7 @@ fun ContactScreen(contactId: Long, onBack: () -> Unit, open: (Page) -> Unit) {
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     TipIconButton(R.drawable.ic_chevron_left, "Previous one", { version--; browsing = true }, enabled = version > 0)
-                    TextButton(onClick = { version++; browsing = true }) { Text("Another one") }
+                    TextButton(onClick = tapped { version++; browsing = true }) { Text("Another one") }
                     TipIconButton(R.drawable.ic_chevron_right, "Next one", { version++; browsing = true })
                 }
             }
@@ -266,7 +269,7 @@ fun ContactScreen(contactId: Long, onBack: () -> Unit, open: (Page) -> Unit) {
                 Style.entries.forEach { s ->
                     FilterChip(
                         selected = style == s,
-                        onClick = { style = s; browsing = true },
+                        onClick = tapped(Haptic.SELECT) { style = s; browsing = true },
                         label = { Text(s.shortLabel) },
                     )
                 }
@@ -278,17 +281,17 @@ fun ContactScreen(contactId: Long, onBack: () -> Unit, open: (Page) -> Unit) {
                     choices.forEachIndexed { i, (l, label) ->
                         SegmentedButton(
                             selected = letters == l,
-                            onClick = { letters = l; browsing = true },
+                            onClick = tapped(Haptic.SELECT) { letters = l; browsing = true },
                             shape = SegmentedButtonDefaults.itemShape(i, choices.size),
                         ) { Text(label) }
                     }
                 }
             }
             Button(
-                onClick = {
-                    if (showingCurrent) { browsing = true; return@Button }
-                    if (Prefs.backups.value && contact.hasPhoto && needStorage()) return@Button
-                    if (contact.hasPhoto && !contact.madeHere(made)) confirmReplace = true else assign()
+                onClick = tapped {
+                    if (showingCurrent) { browsing = true; return@tapped }
+                    if (Prefs.backups.value && contact.hasPhoto && needStorage()) return@tapped
+                    if (contact.hasPhoto && !contact.madeHere(made)) { haptic(Haptic.WARNING); confirmReplace = true } else assign()
                 },
                 enabled = !busy && seed != null,
                 modifier = Modifier.fillMaxWidth().padding(top = 20.dp).height(56.dp),
@@ -305,13 +308,14 @@ fun ContactScreen(contactId: Long, onBack: () -> Unit, open: (Page) -> Unit) {
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 OutlinedButton(
-                    onClick = {
-                        if (needStorage()) return@OutlinedButton
-                        val s = seed ?: return@OutlinedButton
+                    onClick = tapped {
+                        if (needStorage()) return@tapped
+                        val s = seed ?: return@tapped
                         scope.launch {
                             val ok = withContext(Dispatchers.Default) {
                                 PictureFactory.make(context, s, version, options)?.let { Pictures.saveCreated(context, it, contact.name) } == true
                             }
+                            haptic(if (ok) Haptic.CONFIRM else Haptic.REJECT)
                             snackbar.showSnackbar(if (ok) "Saved to Pictures/Mycopi" else "Couldn't save the picture")
                         }
                     },
@@ -323,8 +327,8 @@ fun ContactScreen(contactId: Long, onBack: () -> Unit, open: (Page) -> Unit) {
                     Text("Save")
                 }
                 OutlinedButton(
-                    onClick = {
-                        if (Prefs.backups.value && contact.hasPhoto && needStorage()) return@OutlinedButton
+                    onClick = tapped {
+                        if (Prefs.backups.value && contact.hasPhoto && needStorage()) return@tapped
                         open(Page.Find(contact.id))
                     },
                     modifier = Modifier.weight(1f).height(48.dp),
@@ -347,8 +351,8 @@ fun ContactScreen(contactId: Long, onBack: () -> Unit, open: (Page) -> Unit) {
                     else "Backups are off in Settings, so the current photo can't be put back.",
                 )
             },
-            confirm = { TextButton(onClick = { confirmReplace = false; assign() }) { Text("Replace") } },
-            dismiss = { TextButton(onClick = { confirmReplace = false }) { Text("Cancel") } },
+            confirm = { TextButton(onClick = tapped { confirmReplace = false; assign() }) { Text("Replace") } },
+            dismiss = { TextButton(onClick = tapped { confirmReplace = false }) { Text("Cancel") } },
         )
     }
     if (confirmRemove && contact != null) {
@@ -357,16 +361,17 @@ fun ContactScreen(contactId: Long, onBack: () -> Unit, open: (Page) -> Unit) {
             title = "Remove ${contact.name}'s picture?",
             text = { Text("The contact goes back to showing a letter. This doesn't make a backup.") },
             confirm = {
-                TextButton(onClick = {
+                TextButton(onClick = tapped {
                     confirmRemove = false
                     scope.launch {
                         val ok = withContext(Dispatchers.IO) { Assign.remove(context, contact) }
                         ContactsStore.refresh(context, 200)
+                        haptic(if (ok) Haptic.OFF else Haptic.REJECT)
                         snackbar.showSnackbar(if (ok) "Picture removed" else "Couldn't remove the picture")
                     }
                 }) { Text("Remove") }
             },
-            dismiss = { TextButton(onClick = { confirmRemove = false }) { Text("Cancel") } },
+            dismiss = { TextButton(onClick = tapped { confirmRemove = false }) { Text("Cancel") } },
         )
     }
 }

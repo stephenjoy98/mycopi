@@ -1,5 +1,6 @@
 package io.github.stephenjoy98.mycopi.ui
 
+import io.github.stephenjoy98.common.haptics.*
 import androidx.compose.material3.DropdownMenuItem
 
 import androidx.compose.material3.DropdownMenu
@@ -80,6 +81,7 @@ fun RestoreScreen(onBack: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val snackbar = remember { SnackbarHostState() }
+    val haptic = rememberHaptic()
     var reload by remember { mutableIntStateOf(0) }
     val backups by produceState<List<Backup>?>(null, reload) {
         value = withContext(Dispatchers.IO) { Pictures.backups(context) }
@@ -115,13 +117,13 @@ fun RestoreScreen(onBack: () -> Unit) {
                     text = { Text("Delete all backups…") },
                     leadingIcon = { MaterialIcon(R.drawable.ic_delete, null) },
                     enabled = !backups.isNullOrEmpty() && !busy,
-                    onClick = { menu = false; deleteBackups = true },
+                    onClick = tapped(Haptic.WARNING) { menu = false; deleteBackups = true },
                 )
                 DropdownMenuItem(
                     text = { Text("Remove every picture…") },
                     leadingIcon = { MaterialIcon(R.drawable.ic_delete_sweep, null) },
                     enabled = !busy,
-                    onClick = {
+                    onClick = tapped(Haptic.WARNING) {
                         menu = false
                         if (Pictures.needsPermission(context)) storage.launch(Manifest.permission.WRITE_EXTERNAL_STORAGE) else wipeStep = 1
                     },
@@ -151,7 +153,7 @@ fun RestoreScreen(onBack: () -> Unit) {
                         GridHeader("Photos kept before replacing · ${list.size}")
                     }
                     items(list, key = { it.uri.toString() }) { backup ->
-                        Column(Modifier.clickable { picked = backup }, horizontalAlignment = Alignment.CenterHorizontally) {
+                        Column(Modifier.clickable(onClick = tapped { picked = backup }), horizontalAlignment = Alignment.CenterHorizontally) {
                             BackupImage(backup, Modifier.fillMaxWidth().aspectRatio(1f).clip(CircleShape))
                             Caption(backup.name, DateFormat.getDateInstance(DateFormat.MEDIUM).format(Date(backup.time)))
                         }
@@ -161,7 +163,7 @@ fun RestoreScreen(onBack: () -> Unit) {
                     item(span = { GridItemSpan(maxLineSpan) }, key = "h-made") {
                         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 8.dp)) {
                             GridHeader("Pictures Mycopi made · ${madeHere.size}", Modifier.weight(1f))
-                            OutlinedButton(onClick = { removeAll = true }, enabled = !busy) {
+                            OutlinedButton(onClick = tapped(Haptic.WARNING) { removeAll = true }, enabled = !busy) {
                                 MaterialIcon(R.drawable.ic_delete_sweep, null, Modifier.size(18.dp))
                                 Spacer(Modifier.width(8.dp))
                                 Text("Remove all…")
@@ -169,7 +171,7 @@ fun RestoreScreen(onBack: () -> Unit) {
                         }
                     }
                     items(madeHere, key = { "made-${it.id}" }) { c ->
-                        Column(Modifier.clickable { undoing = c }, horizontalAlignment = Alignment.CenterHorizontally) {
+                        Column(Modifier.clickable(onClick = tapped { undoing = c }), horizontalAlignment = Alignment.CenterHorizontally) {
                             BoxWithConstraints(Modifier.fillMaxWidth().aspectRatio(1f)) { ContactAvatar(c, maxWidth) }
                             Caption(c.name, if (newestBackup(c) != null) "Was: a photo" else "Was: no picture")
                         }
@@ -190,7 +192,7 @@ fun RestoreScreen(onBack: () -> Unit) {
                 }
             },
             confirm = {
-                TextButton(onClick = {
+                TextButton(onClick = tapped {
                     picked = null
                     scope.launch {
                         val message = withContext(Dispatchers.IO) {
@@ -204,6 +206,7 @@ fun RestoreScreen(onBack: () -> Unit) {
                                     ?: "Photo put back on ${contact.name}"
                             }
                         }
+                        haptic(if (message.startsWith("Photo put back")) Haptic.CONFIRM else Haptic.REJECT)
                         ContactsStore.refresh(context, 200)
                         snackbar.showSnackbar(message)
                     }
@@ -211,7 +214,7 @@ fun RestoreScreen(onBack: () -> Unit) {
             },
             dismiss = {
                 Row {
-                    TextButton(onClick = {
+                    TextButton(onClick = tapped(Haptic.REJECT) {
                         picked = null
                         scope.launch {
                             val ok = withContext(Dispatchers.IO) { Pictures.delete(context, backup) }
@@ -219,7 +222,7 @@ fun RestoreScreen(onBack: () -> Unit) {
                             snackbar.showSnackbar(if (ok) "Backup deleted" else "Couldn't delete the backup")
                         }
                     }) { Text("Delete") }
-                    TextButton(onClick = { picked = null }) { Text("Cancel") }
+                    TextButton(onClick = tapped { picked = null }) { Text("Cancel") }
                 }
             },
         )
@@ -251,16 +254,17 @@ fun RestoreScreen(onBack: () -> Unit) {
                 }
             },
             confirm = {
-                TextButton(onClick = {
+                TextButton(onClick = tapped {
                     undoing = null
                     scope.launch {
                         val error = withContext(Dispatchers.IO) { undo(c) }
                         ContactsStore.refresh(context, 200)
+                        haptic(if (error == null) Haptic.CONFIRM else Haptic.REJECT)
                         snackbar.showSnackbar(error?.let { "Couldn't change ${c.name}: $it" } ?: "Mycopi's picture taken off ${c.name}")
                     }
                 }) { Text(if (backup != null) "Put old photo back" else "Remove picture") }
             },
-            dismiss = { TextButton(onClick = { undoing = null }) { Text("Cancel") } },
+            dismiss = { TextButton(onClick = tapped { undoing = null }) { Text("Cancel") } },
         )
     }
 
@@ -275,7 +279,7 @@ fun RestoreScreen(onBack: () -> Unit) {
                 )
             },
             confirm = {
-                TextButton(onClick = {
+                TextButton(onClick = tapped(Haptic.REJECT) {
                     removeAll = false
                     busy = true
                     val targets = madeHere
@@ -290,7 +294,7 @@ fun RestoreScreen(onBack: () -> Unit) {
                     }
                 }) { Text("Remove all") }
             },
-            dismiss = { TextButton(onClick = { removeAll = false }) { Text("Cancel") } },
+            dismiss = { TextButton(onClick = tapped { removeAll = false }) { Text("Cancel") } },
         )
     }
     if (deleteBackups) {
@@ -300,7 +304,7 @@ fun RestoreScreen(onBack: () -> Unit) {
             title = "Delete all backups?",
             text = { Text("The $n photos kept in Pictures/Mycopi/Backups are deleted, so they can't be put back any more.") },
             confirm = {
-                TextButton(onClick = {
+                TextButton(onClick = tapped(Haptic.REJECT) {
                     deleteBackups = false
                     busy = true
                     val targets = backups.orEmpty()
@@ -312,7 +316,7 @@ fun RestoreScreen(onBack: () -> Unit) {
                     }
                 }) { Text("Delete all") }
             },
-            dismiss = { TextButton(onClick = { deleteBackups = false }) { Text("Cancel") } },
+            dismiss = { TextButton(onClick = tapped { deleteBackups = false }) { Text("Cancel") } },
         )
     }
 
@@ -334,8 +338,8 @@ fun RestoreScreen(onBack: () -> Unit) {
                 )
             },
             confirm = {
-                TextButton(onClick = {
-                    if (wipeStep == 1) { wipeStep = 2; return@TextButton }
+                TextButton(onClick = tapped(if (wipeStep == 1) Haptic.WARNING else Haptic.REJECT) {
+                    if (wipeStep == 1) { wipeStep = 2; return@tapped }
                     wipeStep = 0
                     busy = true
                     scope.launch {
@@ -358,7 +362,7 @@ fun RestoreScreen(onBack: () -> Unit) {
                     }
                 }) { Text(if (wipeStep == 1) "Continue" else "Remove every picture") }
             },
-            dismiss = { TextButton(onClick = { wipeStep = 0 }) { Text("Cancel") } },
+            dismiss = { TextButton(onClick = tapped { wipeStep = 0 }) { Text("Cancel") } },
         )
     }
     LaunchedEffect(Unit) { ContactsStore.refresh(context) }
