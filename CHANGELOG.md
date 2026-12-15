@@ -4,6 +4,15 @@ Everything that changes in Mycopi, newest first. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [1.5.0] - 2026-12-15
+
+### Changed
+
+- **Material 3 expressive everywhere**: single choices (Theme, the Letters choice and the picture style) are connected button groups: separate
+  buttons, the chosen one filled and fully round, corners that morph with a little bounce. Pages and other moving
+  parts animate on Material 3 expressive springs, and colours fade without bouncing.
+- **Firmer vibration**: every kind of haptic is a step stronger.
+
 ## [1.4.0] - 2026-12-15
 
 ### Added

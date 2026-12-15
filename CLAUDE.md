@@ -94,7 +94,7 @@ model; copy its files and adapt them). Keep them true with every release, alongs
 
 ## Versioning and releases (SemVer)
 
-- Version only in `gradle.properties` → `appVersion` (currently **1.3.1**). versionCode = MAJOR*10000 + MINOR*100 +
+- Version only in `gradle.properties` → `appVersion` (currently **1.5.0**). versionCode = MAJOR*10000 + MINOR*100 +
   PATCH. Build fails without a `## [x.y.z]` CHANGELOG entry.
 - MAJOR = breaks existing data (e.g. pictures change for the same contact, prefs format), MINOR = features,
   PATCH = fixes. Every user-visible change: bump `appVersion` + CHANGELOG entry (Keep a Changelog, written for users;
@@ -203,3 +203,10 @@ model; copy its files and adapt them). Keep them true with every release, alongs
   outer corners 24 dp expressive / 16 dp, inner 4 dp, `surfaceContainer`; a new feature's tile = `primaryContainer`
   + `NewBadge`, until people have tried it), from app-common. Theme order Light · Dark · System
   (`ThemeChoice` in SettingsScreen.kt).
+
+## M3 Expressive (user, 2026-12-15: "All UI, UX and animations follow M3 Expressive", in every app)
+
+- Motion: app-common's `spatialSpring()` (moves, sizes), `fastSpatialSpring()` (small parts, corners) and
+  `effectsSpring()` (colour, fades); no `tween`. Single choices: app-common's `ConnectedButtonGroup`, never
+  segmented buttons. material3 1.4.0 has no public expressive components, so build missing ones in app-common on the
+  M3 Expressive specs. Waypoint did it first (1.11.0); haptic strengths were raised a step in app-common the same day.

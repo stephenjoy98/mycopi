@@ -1,5 +1,7 @@
 package io.github.stephenjoy98.mycopi.ui
 
+import io.github.stephenjoy98.common.theme.effectsSpring
+import io.github.stephenjoy98.common.ui.ConnectedButtonGroup
 import io.github.stephenjoy98.common.haptics.*
 import android.Manifest
 import android.content.Intent
@@ -39,9 +41,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.FilterChip
@@ -221,7 +220,7 @@ fun ContactScreen(contactId: Long, onBack: () -> Unit, open: (Page) -> Unit) {
                 modifier = Modifier.fillMaxWidth().widthIn(max = 480.dp).aspectRatio(1f),
             ) {
                 Box(Modifier.padding(40.dp), Alignment.Center) {
-                    Crossfade(if (showingCurrent) current else preview, label = "preview") { bmp ->
+                    Crossfade(if (showingCurrent) current else preview, animationSpec = effectsSpring(), label = "preview") { bmp ->
                         if (bmp == null) {
                             Box(Modifier.fillMaxSize().clip(CircleShape).background(MaterialTheme.colorScheme.surfaceContainerHighest))
                         } else {
@@ -276,16 +275,14 @@ fun ContactScreen(contactId: Long, onBack: () -> Unit, open: (Page) -> Unit) {
             }
             Row(Modifier.fillMaxWidth().padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text("Letters", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(end = 16.dp))
-                SingleChoiceSegmentedButtonRow(Modifier.weight(1f)) {
-                    val choices = listOf(Letters.NONE to "None", Letters.FIRST to "First", Letters.INITIALS to "Initials")
-                    choices.forEachIndexed { i, (l, label) ->
-                        SegmentedButton(
-                            selected = letters == l,
-                            onClick = tapped(Haptic.SELECT) { letters = l; browsing = true },
-                            shape = SegmentedButtonDefaults.itemShape(i, choices.size),
-                        ) { Text(label) }
-                    }
-                }
+                val choices = listOf(Letters.NONE to "None", Letters.FIRST to "First", Letters.INITIALS to "Initials")
+                ConnectedButtonGroup(
+                    labels = choices.map { it.second },
+                    selected = choices.indexOfFirst { it.first == letters },
+                    onSelect = { letters = choices[it].first; browsing = true },
+                    modifier = Modifier.weight(1f),
+                    showCheck = false,
+                )
             }
             Button(
                 onClick = tapped {

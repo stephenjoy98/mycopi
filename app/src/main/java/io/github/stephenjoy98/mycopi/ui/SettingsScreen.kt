@@ -1,5 +1,6 @@
 package io.github.stephenjoy98.mycopi.ui
 
+import io.github.stephenjoy98.common.ui.ConnectedButtonGroup
 import io.github.stephenjoy98.common.haptics.*
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.clickable
@@ -20,9 +21,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.RadioButton
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -208,16 +206,14 @@ private fun <T> ChoiceDialog(title: String, options: List<T>, current: T, label:
  */
 @Composable
 fun ThemeChoice(theme: ThemeMode, onPick: (ThemeMode) -> Unit) {
-    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(start = 56.dp, end = 16.dp, bottom = 16.dp)) {
-        val modes = listOf(ThemeMode.LIGHT to "Light", ThemeMode.DARK to "Dark", ThemeMode.SYSTEM to "System")
-        modes.forEachIndexed { i, (mode, label) ->
-            SegmentedButton(
-                selected = theme == mode,
-                onClick = tapped(Haptic.SELECT) { onPick(mode) },
-                shape = SegmentedButtonDefaults.itemShape(i, modes.size),
-            ) { Text(label) }
-        }
-    }
+    val modes = listOf(ThemeMode.LIGHT to "Light", ThemeMode.DARK to "Dark", ThemeMode.SYSTEM to "System")
+    // Material 3 expressive's connected button group (it buzzes by itself).
+    ConnectedButtonGroup(
+        labels = modes.map { it.second },
+        selected = modes.indexOfFirst { it.first == theme },
+        onSelect = { onPick(modes[it].first) },
+        modifier = Modifier.fillMaxWidth().padding(start = 56.dp, end = 16.dp, bottom = 16.dp),
+    )
 }
 
 /** Sample contacts for the Style previews. */
@@ -288,19 +284,17 @@ private fun StyleDialog(current: Style, currentMix: Set<Style>, letters: Letters
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 Text("How new pictures are drawn", style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(bottom = 12.dp))
-                SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(bottom = 12.dp)) {
-                    StyleMode.entries.forEachIndexed { i, m ->
-                        SegmentedButton(
-                            selected = mode == m,
-                            onClick = tapped(Haptic.SELECT) {
-                                mode = m
-                                // Auto has nothing more to choose, so picking it applies it.
-                                if (m == StyleMode.AUTO) Prefs.setStyle(Style.AUTO)
-                            },
-                            shape = SegmentedButtonDefaults.itemShape(i, StyleMode.entries.size),
-                        ) { Text(m.label) }
-                    }
-                }
+                ConnectedButtonGroup(
+                    labels = StyleMode.entries.map { it.label },
+                    selected = StyleMode.entries.indexOf(mode),
+                    onSelect = {
+                        val m = StyleMode.entries[it]
+                        mode = m
+                        // Auto has nothing more to choose, so picking it applies it.
+                        if (m == StyleMode.AUTO) Prefs.setStyle(Style.AUTO)
+                    },
+                    modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
+                )
                 when (mode) {
                     StyleMode.AUTO -> {
                         Text(
