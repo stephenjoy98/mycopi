@@ -210,3 +210,5 @@ model; copy its files and adapt them). Keep them true with every release, alongs
   `effectsSpring()` (colour, fades); no `tween`. Single choices: app-common's `ConnectedButtonGroup`, never
   segmented buttons. material3 1.4.0 has no public expressive components, so build missing ones in app-common on the
   M3 Expressive specs. Waypoint did it first (1.11.0); haptic strengths were raised a step in app-common the same day.
+- Predictive back: app-common's `PredictiveBackPages` (seekable: previous page behind, top page shrinks, rounds and
+  leans with the gesture) holds the page stack in `MainActivity`; Location Ticker's `PageHost` does the same its own way.
