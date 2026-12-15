@@ -1,5 +1,6 @@
 package io.github.stephenjoy98.mycopi.ui
 
+import io.github.stephenjoy98.common.haptics.*
 import android.Manifest
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -93,6 +94,13 @@ fun FillScreen(onClose: () -> Unit) {
     }
 
     val idle = !progress.running && !progress.finished
+    val haptic = rememberHaptic()
+    // A finished run gets the milestone buzz (once per run, not on every recomposition).
+    var wasRunning by remember { mutableStateOf(progress.running) }
+    LaunchedEffect(progress.running, progress.finished) {
+        if (wasRunning && !progress.running && progress.finished) haptic(Haptic.DONE)
+        wasRunning = progress.running
+    }
     PageScaffold(
         title = "Fill in pictures",
         onBack = onClose,
@@ -173,7 +181,7 @@ fun FillScreen(onClose: () -> Unit) {
             Row(Modifier.fillMaxWidth().padding(16.dp)) {
                 when {
                     idle -> Button(
-                        onClick = ::start,
+                        onClick = tapped(onClick = ::start),
                         enabled = when (mode) {
                             FillMode.MISSING -> missing > 0
                             FillMode.MADE -> madeCount > 0
@@ -186,11 +194,11 @@ fun FillScreen(onClose: () -> Unit) {
                         Text("Start", style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(start = 8.dp))
                     }
                     progress.running -> FilledTonalButton(
-                        onClick = { FillState.stop(context) },
+                        onClick = tapped { FillState.stop(context) },
                         modifier = Modifier.fillMaxWidth().height(56.dp),
                     ) { Text("Stop") }
                     else -> Button(
-                        onClick = { FillState.reset(); onClose() },
+                        onClick = tapped { FillState.reset(); onClose() },
                         modifier = Modifier.fillMaxWidth().height(56.dp),
                     ) { Text("Done") }
                 }
@@ -229,15 +237,15 @@ private fun ChooseContactsDialog(
                 Row(Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text("${picked.size} chosen", style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
-                    TextButton(onClick = { picked = picked + shown.map { it.id } }) { Text("All") }
-                    TextButton(onClick = { picked = picked - shown.map { it.id }.toSet() }) { Text("None") }
+                    TextButton(onClick = tapped { picked = picked + shown.map { it.id } }) { Text("All") }
+                    TextButton(onClick = tapped { picked = picked - shown.map { it.id }.toSet() }) { Text("None") }
                 }
                 LazyColumn(Modifier.fillMaxWidth().heightIn(max = 420.dp)) {
                     items(shown, key = { it.id }) { c ->
                         val on = c.id in picked
                         Row(
                             Modifier.fillMaxWidth()
-                                .toggleable(on, role = Role.Checkbox, onValueChange = { picked = if (it) picked + c.id else picked - c.id })
+                                .toggleable(on, role = Role.Checkbox, onValueChange = switched { picked = if (it) picked + c.id else picked - c.id })
                                 .padding(vertical = 6.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
@@ -252,15 +260,15 @@ private fun ChooseContactsDialog(
                 }
             }
         },
-        confirm = { TextButton(onClick = { onDone(picked) }) { Text("Done") } },
-        dismiss = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+        confirm = { TextButton(onClick = tapped { onDone(picked) }) { Text("Done") } },
+        dismiss = { TextButton(onClick = tapped(onClick = onDismiss)) { Text("Cancel") } },
     )
 }
 
 @Composable
 private fun Choice(selected: Boolean, title: String, subtitle: String, onClick: () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().selectable(selected, onClick = onClick, role = Role.RadioButton).padding(horizontal = 8.dp, vertical = 8.dp),
+        Modifier.fillMaxWidth().selectable(selected, onClick = tapped(Haptic.SELECT, onClick), role = Role.RadioButton).padding(horizontal = 8.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         RadioButton(selected = selected, onClick = null, modifier = Modifier.padding(horizontal = 12.dp))

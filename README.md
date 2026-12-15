@@ -24,6 +24,8 @@ whose drawing rules it keeps: a contact gets the picture Micopi would have made.
   backups, or removes every contact's picture after backing each one up.
 - **My other apps**: About lists the other apps from [app-common](https://github.com/stephenjoy98/app-common):
   installed ones open with a tap, the others show what they do with links to their releases and an Install button.
+- **Vibration**: a different buzz for each kind of action (tap, choose, switch on or off, done, warning, failed,
+  finished), from app-common's haptics engine; Settings → Feel → Vibration turns it off.
 - **Look**: light, dark or system theme, colours from your wallpaper (Android 12+) and Material expressive. The
   default theme is a neutral dark theme with a near-white accent.
 - Pictures are composed at 1080 px and scaled to the size you choose (720, 1080 or 1440 px), so a contact looks

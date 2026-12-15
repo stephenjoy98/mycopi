@@ -1,5 +1,6 @@
 package io.github.stephenjoy98.mycopi.ui
 
+import io.github.stephenjoy98.common.haptics.*
 import android.annotation.SuppressLint
 import android.content.Intent
 import android.graphics.Bitmap
@@ -377,9 +378,9 @@ private fun CropSheet(pic: WebPicture, name: String, onDismiss: () -> Unit, onUs
             )
             Spacer(Modifier.height(16.dp))
             Row(Modifier.fillMaxWidth().widthIn(max = 480.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                OutlinedButton(onClick = onDismiss, modifier = Modifier.weight(1f).height(48.dp)) { Text("Cancel") }
+                OutlinedButton(onClick = tapped(onClick = onDismiss), modifier = Modifier.weight(1f).height(48.dp)) { Text("Cancel") }
                 Button(
-                    onClick = {
+                    onClick = tapped {
                         val box = boxPx
                         val k = scale(box)
                         val o = clamp(offset, box)

@@ -1,5 +1,6 @@
 package io.github.stephenjoy98.mycopi.ui
 
+import io.github.stephenjoy98.common.haptics.*
 import android.Manifest
 import android.content.Intent
 import android.net.Uri
@@ -97,6 +98,7 @@ fun ContactsScreen(open: (Page) -> Unit) {
     var filter by rememberSaveable { mutableStateOf(ContactFilter.NO_PICTURE) }
     var query by rememberSaveable { mutableStateOf("") }
     val snackbar = remember { SnackbarHostState() }
+    val haptic = rememberHaptic()
     val scope = rememberCoroutineScope()
     val listState = rememberLazyListState()
     LaunchedEffect(granted) { if (granted) ContactsStore.refresh(context) }
@@ -127,7 +129,7 @@ fun ContactsScreen(open: (Page) -> Unit) {
         floatingActionButton = {
             if (granted && noPicture > 0) {
                 ExtendedFloatingActionButton(
-                    onClick = { open(Page.Fill) },
+                    onClick = tapped { open(Page.Fill) },
                     expanded = fabExpanded,
                     modifier = Modifier.semantics { contentDescription = "Fill in pictures" },
                     icon = { MaterialIcon(R.drawable.ic_auto_awesome, null) },
@@ -143,7 +145,7 @@ fun ContactsScreen(open: (Page) -> Unit) {
                 "To find contacts without a picture and give them one. Nothing leaves your phone.",
                 Modifier.padding(padding),
             ) {
-                Button(onClick = {
+                Button(onClick = tapped {
                     val denied = askedOnce && !ContactsRepo.canRead(context)
                     if (denied) {
                         context.startActivity(
@@ -200,14 +202,17 @@ fun ContactsScreen(open: (Page) -> Unit) {
                         contact = contact,
                         letter = if (showLetter) letter else "",
                         madeHere = contact.madeHere(made),
-                        onClick = { open(Page.Contact(contact.id)) },
+                        onClick = tapped { open(Page.Contact(contact.id)) },
                         onQuickFill = {
+                            haptic(Haptic.TAP)
                             scope.launch {
                                 val result = withContext(Dispatchers.Default) { Assign.set(context, contact, 0, Prefs.pictureOptions()) }
                                 ContactsStore.refresh(context, 200)
+                                haptic(if (result is Assign.Result.Done) Haptic.CONFIRM else Haptic.REJECT)
                                 if (result is Assign.Result.Done) {
                                     val r = snackbar.showSnackbar("Picture set for ${contact.name}", "Undo", duration = SnackbarDuration.Short)
                                     if (r == SnackbarResult.ActionPerformed) {
+                                        haptic(Haptic.OFF)
                                         withContext(Dispatchers.IO) { Assign.remove(context, contact) }
                                         ContactsStore.refresh(context, 200)
                                     }
@@ -248,7 +253,7 @@ private fun SearchField(query: String, onChange: (String) -> Unit) {
 private fun FilterChipFor(label: String, selected: Boolean, onClick: () -> Unit) {
     FilterChip(
         selected = selected,
-        onClick = onClick,
+        onClick = tapped(Haptic.SELECT, onClick),
         label = { Text(label) },
         leadingIcon = if (selected) ({ MaterialIcon(R.drawable.ic_check, null, Modifier.size(18.dp)) }) else null,
     )
@@ -257,7 +262,7 @@ private fun FilterChipFor(label: String, selected: Boolean, onClick: () -> Unit)
 @Composable
 private fun ContactRow(contact: ContactSummary, letter: String, madeHere: Boolean, onClick: () -> Unit, onQuickFill: () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = 10.dp),
+        Modifier.fillMaxWidth().clickable(onClick = tapped(onClick = onClick)).padding(vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
