@@ -11,7 +11,7 @@ import androidx.core.app.NotificationCompat
 import io.github.stephenjoy98.mycopi.BuildConfig
 import io.github.stephenjoy98.mycopi.R
 import io.github.stephenjoy98.mycopi.data.Prefs
-import io.github.stephenjoy98.mycopi.data.SemVer
+import io.github.stephenjoy98.common.changelog.SemVer
 import io.github.stephenjoy98.mycopi.data.UpdateFrequency
 import io.github.stephenjoy98.mycopi.ui.MainActivity
 import kotlinx.coroutines.Dispatchers

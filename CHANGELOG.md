@@ -4,6 +4,19 @@ Everything that changes in Mycopi, newest first. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [1.6.0] - 2026-12-22
+
+### Added
+
+- A winter theme: snow falls slowly in front of the pages and settles in a drift of its own on top of every card,
+  chip and button. It's on by itself from December to February; Settings → Look → Winter turns it off or on.
+
+### Changed
+
+- A floating dock at the bottom, the same in all my apps: Contacts · Settings, with Contacts always on the left and Settings
+  always on the right. Settings moved there from the top bar.
+- What's new after an update is short: each change in a few words, newest first; All the notes shows them in full.
+
 ## [1.5.0] - 2026-12-15
 
 ### Changed

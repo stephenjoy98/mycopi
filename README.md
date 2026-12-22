@@ -28,6 +28,9 @@ whose drawing rules it keeps: a contact gets the picture Micopi would have made.
   finished), from app-common's haptics engine; Settings → Feel → Vibration turns it off.
 - **Look**: light, dark or system theme, colours from your wallpaper (Android 12+) and Material expressive. The
   default theme is a neutral dark theme with a near-white accent.
+- **Dock**: a floating dock at the bottom, the same in all my apps: Contacts · Settings.
+- **Winter**: from December to February snow falls over the pages and settles on the cards (Settings → Look →
+  Winter turns it off or on).
 - Pictures are composed at 1080 px and scaled to the size you choose (720, 1080 or 1440 px), so a contact looks
   the same on every phone.
 - **Updates**: Settings › Updates checks this repository's GitHub releases (stable, stable with new features only,

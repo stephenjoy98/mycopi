@@ -1,5 +1,8 @@
 package io.github.stephenjoy98.mycopi.ui
 
+import io.github.stephenjoy98.common.ui.DOCK_GAP
+import io.github.stephenjoy98.common.ui.DOCK_HEIGHT
+import io.github.stephenjoy98.common.ui.LocalDockInset
 import io.github.stephenjoy98.common.haptics.*
 import android.Manifest
 import android.content.Intent
@@ -121,7 +124,6 @@ fun ContactsScreen(open: (Page) -> Unit) {
         topBar = {
             LargeTopAppBar(
                 title = { Text("Mycopi") },
-                actions = { TipIconButton(R.drawable.ic_settings, "Settings", { open(Page.Settings) }) },
                 scrollBehavior = scroll,
             )
         },
@@ -131,7 +133,8 @@ fun ContactsScreen(open: (Page) -> Unit) {
                 ExtendedFloatingActionButton(
                     onClick = tapped { open(Page.Fill) },
                     expanded = fabExpanded,
-                    modifier = Modifier.semantics { contentDescription = "Fill in pictures" },
+                    // Above the dock (app-common), which floats over the bottom of the page.
+                    modifier = Modifier.padding(bottom = DOCK_HEIGHT + DOCK_GAP).semantics { contentDescription = "Fill in pictures" },
                     icon = { MaterialIcon(R.drawable.ic_auto_awesome, null) },
                     text = { Text("Fill in all $noPicture") },
                 )
@@ -160,7 +163,7 @@ fun ContactsScreen(open: (Page) -> Unit) {
             else -> LazyColumn(
                 state = listState,
                 modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(top = padding.calculateTopPadding(), bottom = 96.dp),
+                contentPadding = PaddingValues(top = padding.calculateTopPadding(), bottom = 96.dp + LocalDockInset.current),
             ) {
                 item(key = "search") { SearchField(query) { query = it } }
                 item(key = "chips") {
