@@ -1,5 +1,17 @@
 package io.github.stephenjoy98.mycopi.ui
 
+import io.github.stephenjoy98.mycopi.R
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.Alignment
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.AnimatedVisibility
+import io.github.stephenjoy98.common.theme.spatialSpring
+import io.github.stephenjoy98.common.ui.dockInset
+import io.github.stephenjoy98.common.ui.LocalDockInset
+import io.github.stephenjoy98.common.ui.DockTab
+import io.github.stephenjoy98.common.ui.AppDock
+import io.github.stephenjoy98.common.changelog.WhatsNewSheet
 import io.github.stephenjoy98.common.ui.PredictiveBackPages
 import androidx.compose.animation.core.spring
 import androidx.compose.ui.unit.IntOffset
@@ -41,9 +53,9 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import io.github.stephenjoy98.mycopi.BuildConfig
 import io.github.stephenjoy98.mycopi.contacts.ContactsStore
-import io.github.stephenjoy98.mycopi.data.Changelog
+import io.github.stephenjoy98.common.changelog.Changelog
 import io.github.stephenjoy98.mycopi.data.Prefs
-import io.github.stephenjoy98.mycopi.data.Release
+import io.github.stephenjoy98.common.changelog.Release
 import io.github.stephenjoy98.mycopi.update.UpdateWorker
 import io.github.stephenjoy98.mycopi.update.Updater
 import kotlinx.coroutines.CancellationException
@@ -103,6 +115,8 @@ class MainActivity : ComponentActivity() {
             MycopiTheme {
                 Surface(color = MaterialTheme.colorScheme.background, modifier = Modifier.fillMaxSize()) {
                     App(requested.value) { requested.value = null }
+                    // The winter theme's snow falls in front of everything (app-common; off outside December to February).
+                    io.github.stephenjoy98.common.winter.Snowfall()
                 }
             }
         }
@@ -211,30 +225,53 @@ private fun App(requested: String?, onHandled: () -> Unit) {
 
     // The pages, with Material 3 expressive motion and predictive back (app-common): the back gesture shrinks the
     // page over the one it goes back to.
-    PredictiveBackPages(
-        current = stack.lastOrNull(),
-        previous = stack.getOrNull(stack.size - 2),
-        canGoBack = stack.isNotEmpty(),
-        backwards = popping,
-        onBack = ::pop,
-    ) { page ->
-        Box(Modifier.fillMaxSize()) {
-            Surface(color = MaterialTheme.colorScheme.background, modifier = Modifier.fillMaxSize()) {
-                saved.SaveableStateProvider(page?.key() ?: "contacts") {
-                when (page) {
-                    null -> ContactsScreen(::open)
-                    is Page.Contact -> ContactScreen(page.id, ::pop, ::open)
-                    Page.Fill -> FillScreen(::pop)
-                    is Page.Find -> FindOnlineScreen(page.contactId, ::pop)
-                    Page.Settings -> SettingsScreen(::pop, ::open)
-                    Page.Restore -> RestoreScreen(::pop)
-                    Page.About -> AboutScreen(::pop, ::open)
-                    Page.Changelog -> ChangelogScreen(::pop)
-                    Page.Features -> FeaturesScreen(::pop)
-                    Page.Updates -> UpdatesScreen(::pop)
-                }
+    // The pages leave room at the bottom for the dock (app-common), which floats over them.
+    CompositionLocalProvider(LocalDockInset provides dockInset()) {
+        PredictiveBackPages(
+            current = stack.lastOrNull(),
+            previous = stack.getOrNull(stack.size - 2),
+            canGoBack = stack.isNotEmpty(),
+            backwards = popping,
+            onBack = ::pop,
+        ) { page ->
+            Box(Modifier.fillMaxSize()) {
+                Surface(color = MaterialTheme.colorScheme.background, modifier = Modifier.fillMaxSize()) {
+                    saved.SaveableStateProvider(page?.key() ?: "contacts") {
+                    when (page) {
+                        null -> ContactsScreen(::open)
+                        is Page.Contact -> ContactScreen(page.id, ::pop, ::open)
+                        Page.Fill -> FillScreen(::pop)
+                        is Page.Find -> FindOnlineScreen(page.contactId, ::pop)
+                        Page.Settings -> SettingsScreen(::pop, ::open)
+                        Page.Restore -> RestoreScreen(::pop)
+                        Page.About -> AboutScreen(::pop, ::open)
+                        Page.Changelog -> ChangelogScreen(::pop)
+                        Page.Features -> FeaturesScreen(::pop)
+                        Page.Updates -> UpdatesScreen(::pop)
+                    }
+                    }
                 }
             }
+        }
+    }
+    // app-common's dock, the same in every app: Contacts on the left, Settings on the right. It shows on the first page
+    // and on Settings; the pages opened from them have a back arrow instead.
+    val onSettings = stack.lastOrNull() == Page.Settings
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
+        AnimatedVisibility(
+            visible = stack.isEmpty() || onSettings,
+            enter = slideInVertically(spatialSpring()) { it } + fadeIn(effectsSpring()),
+            exit = slideOutVertically(spatialSpring()) { it } + fadeOut(effectsSpring()),
+        ) {
+            AppDock(
+                home = DockTab("Contacts", R.drawable.ic_contacts),
+                settings = DockTab("Settings", R.drawable.ic_settings),
+                selected = if (onSettings) 1 else 0,
+                onSelect = { i ->
+                    if (i == 0) while (stack.isNotEmpty()) pop()
+                    else if (!onSettings) { while (stack.isNotEmpty()) pop(); open(Page.Settings) }
+                },
+            )
         }
     }
 

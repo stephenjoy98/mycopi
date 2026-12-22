@@ -94,7 +94,7 @@ model; copy its files and adapt them). Keep them true with every release, alongs
 
 ## Versioning and releases (SemVer)
 
-- Version only in `gradle.properties` → `appVersion` (currently **1.5.0**). versionCode = MAJOR*10000 + MINOR*100 +
+- Version only in `gradle.properties` → `appVersion` (currently **1.6.0**). versionCode = MAJOR*10000 + MINOR*100 +
   PATCH. Build fails without a `## [x.y.z]` CHANGELOG entry.
 - MAJOR = breaks existing data (e.g. pictures change for the same contact, prefs format), MINOR = features,
   PATCH = fixes. Every user-visible change: bump `appVersion` + CHANGELOG entry (Keep a Changelog, written for users;
@@ -212,3 +212,8 @@ model; copy its files and adapt them). Keep them true with every release, alongs
   M3 Expressive specs. Waypoint did it first (1.11.0); haptic strengths were raised a step in app-common the same day.
 - Predictive back: app-common's `PredictiveBackPages` (seekable: previous page behind, top page shrinks, rounds and
   leans with the gesture) holds the page stack in `MainActivity`; Location Ticker's `PageHost` does the same its own way.
+- **1.6.0 (owner, 2026-12-22, mockup approved in Waypoint `docs/design/dock-everywhere-mockup.png`)**: app-common's
+  `AppDock` (Contacts · Settings; home always left, Settings always right, the rest is this app's), shown on the first page and
+  on Settings; the top bar's gear is gone. What's new is app-common's short `WhatsNewSheet` (`changelog/`, this app's
+  own `data/Changelog.kt` removed). Winter theme: `ProvideSnow` in the theme, `Snowfall()` over the app,
+  `winterTile()` in Settings → Look.

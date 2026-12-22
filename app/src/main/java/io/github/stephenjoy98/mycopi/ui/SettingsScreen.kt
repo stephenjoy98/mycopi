@@ -1,5 +1,7 @@
 package io.github.stephenjoy98.mycopi.ui
 
+import io.github.stephenjoy98.common.ui.LocalDockInset
+import io.github.stephenjoy98.common.winter.winterTile
 import io.github.stephenjoy98.common.ui.ConnectedButtonGroup
 import io.github.stephenjoy98.common.haptics.*
 import androidx.annotation.DrawableRes
@@ -118,6 +120,7 @@ fun SettingsScreen(onBack: () -> Unit, open: (Page) -> Unit) {
                         onChecked = Prefs::setDynamicColor,
                     )
                 }
+                winterTile()
                 tile {
                     SettingRow(
                         R.drawable.ic_auto_awesome, "Material expressive", "Rounder shapes and springier motion",
@@ -155,7 +158,7 @@ fun SettingsScreen(onBack: () -> Unit, open: (Page) -> Unit) {
                     )
                 }
             }
-            Spacer(Modifier.height(24.dp))
+            Spacer(Modifier.height(24.dp + LocalDockInset.current))
         }
     }
 
