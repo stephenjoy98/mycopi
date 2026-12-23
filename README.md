@@ -25,7 +25,7 @@ whose drawing rules it keeps: a contact gets the picture Micopi would have made.
 - **My other apps**: About lists the other apps from [app-common](https://github.com/stephenjoy98/app-common):
   installed ones open with a tap, the others show what they do with links to their releases and an Install button.
 - **Vibration**: a different buzz for each kind of action (tap, choose, switch on or off, done, warning, failed,
-  finished), from app-common's haptics engine; Settings → Look and feel → Vibration turns it off.
+  finished), from app-common's haptics engine; it follows your phone's touch feedback setting.
 - **Look**: light, dark or system theme, colours from your wallpaper (Android 12+) and Material expressive. The
   default theme is a neutral dark theme with a near-white accent.
 - **Dock**: a floating dock at the bottom, the same in all my apps: Contacts · Settings.
