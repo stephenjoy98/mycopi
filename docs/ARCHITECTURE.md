@@ -42,7 +42,7 @@ Haptics: `io.github.stephenjoy98.common.haptics`. Buttons use `onClick = tapped 
 `tapped(Haptic.SELECT)` for chips, segmented buttons and radio rows, `tapped(Haptic.WARNING)` for what opens a
 destructive question), tick boxes `switched { … }`; screens keep `val haptic = rememberHaptic()` for outcomes
 (`Haptic.CONFIRM` worked, `REJECT` failed or deleted, `OFF` removed, `DONE` Fill finished). `SettingRow` and the About
-parts buzz by themselves, so they are never wrapped. Settings → Feel holds app-common's `vibrationTile()`.
+parts buzz by themselves, so they are never wrapped. Settings → Look and feel has the Vibration switch.
 
 ## Making a picture
 
@@ -97,4 +97,10 @@ The first page and Settings share app-common's `AppDock` (home tab on the left, 
 app), drawn by `MainActivity` over the page stack; pages leave `LocalDockInset` free at the bottom. What's new after
 an update is app-common's short `WhatsNewSheet`, reading the bundled CHANGELOG.md with app-common's `Changelog`.
 The winter theme is app-common's `winter` package: `ProvideSnow` in the theme, `Snowfall()` over the app and
-`winterTile()` in Settings → Look.
+`winterTile()` in Settings → Look and feel.
+
+## Settings as a tree
+
+The first page is app-common's `SettingsTree`, which decides the order in every app. All of it is in `ui/SettingsScreen.kt`:
+`SettingsScreen`: Look and feel (`LookScreen`), Pictures (`PicturesScreen`), Backed-up photos (`BackupsScreen`), Updates,
+About. A new setting goes on the page it belongs to, or a new `section(…)` with its own `Page` in `MainActivity`; never as a tile on the first page.

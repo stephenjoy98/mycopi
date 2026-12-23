@@ -238,10 +238,14 @@ shot 13-all-contacts 3
 # Settings, wallpaper colours, light theme.
 tap desc "Settings"
 shot 14-settings 3
+tap text "Look and feel"
+shot 14b-look 2
 tap text "Colours from wallpaper"
 shot 15-settings-wallpaper-colours 3
 tap text "Light"
 shot 16-settings-light 3
+back
+shot 16b-settings-light 2
 back
 shot 17-contacts-light-wallpaper 3
 tap text "All · 8"
@@ -249,20 +253,28 @@ tap text "Alex Morgan"
 shot 18-contact-light-wallpaper 4
 back
 tap desc "Settings"
+tap text "Look and feel"
 tap text "Dark"
 tap text "Colours from wallpaper"
-shot 18b-settings-dark 2
+shot 18b-look-dark 2
+back
 back
 shot 18c-contacts-dark 3
 tap text "Alex Morgan"
 shot 18d-contact-dark 4
 back
 tap desc "Settings"
-tap_scrolling text "Picture size"
+tap text "Pictures"
+shot 18e-pictures 2
+tap text "Picture size"
 shot 19-picture-size 2
 back
-tap_scrolling text "Restore"
+back
+tap text "Backed-up photos"
+shot 19b-backed-up-photos 2
+tap text "Restore"
 shot 20-backups 3
+back
 back
 tap_scrolling text "Updates"
 shot 20b-updates 5
@@ -285,7 +297,8 @@ shot 23-home-again 3
 
 # Style choices with their previews.
 tap desc "Settings"
-tap_scrolling text "Style"
+tap text "Pictures"
+tap text "Style"
 shot 24-style-previews 5
 tap text "Mix"
 shot 24b-style-mix 5
@@ -293,7 +306,8 @@ tap text "Done"
 tap_scrolling text "Letters"
 shot 24c-letters 2
 tap text "Initials (up to three)"
-shot 24d-settings-after 2
+shot 24d-pictures-after 2
+back
 back
 
 # A real backup and put-back: make Mycopi forget it made Alex's picture, so replacing it keeps a backup first.
@@ -317,13 +331,15 @@ tap text "Replace"
 shot 25-replaced-with-backup 5
 back
 tap desc "Settings"
-tap_scrolling text "Restore"
+tap text "Backed-up photos"
+tap text "Restore"
 shot 26-restore-page 4
 tap desc "Alex Morgan"
 shot 27-put-back-dialog 2
 tap text "Put back"
 shot 28-put-back-done 6
 adb logcat -d | grep -E "ContactsRepo|Pictures" | tail -20 >> "$NOTES"
+back
 back
 back
 
@@ -342,6 +358,7 @@ adb shell am start -W -n "$PKG/.ui.MainActivity" > /dev/null
 sleep 3
 shot 90-home-dock 2
 tap desc "Settings"
+tap text "Look and feel"
 tap_scrolling text "Winter"
 shot 91-winter-switched 2
 tap_scrolling text "Winter"

@@ -1,11 +1,10 @@
 package io.github.stephenjoy98.mycopi.ui
 
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.foundation.layout.ColumnScope
 import io.github.stephenjoy98.common.ui.LocalDockInset
-import io.github.stephenjoy98.common.winter.winterTile
 import io.github.stephenjoy98.common.ui.ConnectedButtonGroup
 import io.github.stephenjoy98.common.haptics.*
-import androidx.annotation.DrawableRes
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.Box
@@ -23,7 +22,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.RadioButton
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -59,7 +57,6 @@ import io.github.stephenjoy98.mycopi.engine.Seed
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import io.github.stephenjoy98.common.settings.*
-import io.github.stephenjoy98.common.theme.dynamicColorSupported
 
 val Style.label: String
     get() = when (this) {
@@ -88,77 +85,73 @@ val Letters.label: String
         Letters.INITIALS -> "Initials"
     }
 
+/** Settings: a short list of sections, each with a page of its own. app-common's [SettingsTree] decides their order. */
 @Composable
 fun SettingsScreen(onBack: () -> Unit, open: (Page) -> Unit) {
-    val theme by Prefs.theme.collectAsStateWithLifecycle()
-    val dynamic by Prefs.dynamicColor.collectAsStateWithLifecycle()
-    val expressive by Prefs.expressive.collectAsStateWithLifecycle()
     val style by Prefs.style.collectAsStateWithLifecycle()
     val letters by Prefs.letters.collectAsStateWithLifecycle()
-    val mix by Prefs.mix.collectAsStateWithLifecycle()
-    var pickLetters by remember { mutableStateOf(false) }
     val size by Prefs.size.collectAsStateWithLifecycle()
     val backups by Prefs.backups.collectAsStateWithLifecycle()
-    var pickStyle by remember { mutableStateOf(false) }
-    var pickSize by remember { mutableStateOf(false) }
-
+    val letterText = when (letters) { Letters.NONE -> "no letters"; Letters.FIRST -> "first letter"; Letters.INITIALS -> "initials" }
     PageScaffold("Settings", onBack) { padding ->
-        Column(Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).navigationBarsPadding()) {
-            SettingsGroup("Look") {
-                tile {
-                    Column {
-                        SettingRow(R.drawable.ic_dark_mode, "Theme")
-                        ThemeChoice(theme, Prefs::setTheme)
-                    }
-                }
-                tile {
-                    SettingRow(
-                        R.drawable.ic_palette, "Colours from wallpaper",
-                        if (dynamicColorSupported) "Match your phone's colours" else "Needs Android 12 or later",
-                        checked = dynamic && dynamicColorSupported,
-                        enabled = dynamicColorSupported,
-                        onChecked = Prefs::setDynamicColor,
-                    )
-                }
-                winterTile()
-                tile {
-                    SettingRow(
-                        R.drawable.ic_auto_awesome, "Material expressive", "Rounder shapes and springier motion",
-                        checked = expressive, onChecked = Prefs::setExpressive,
-                    )
-                }
-            }
-            SettingsGroup("Feel") { vibrationTile() }
-            SettingsGroup("Pictures") {
-                tile {
-                    SettingRow(
-                        R.drawable.ic_category, "Style",
-                        if (style == Style.MIX) "Mix: " + mix.joinToString(", ") { it.shortLabel } else style.label,
-                        onClick = { pickStyle = true },
-                    )
-                }
-                tile { SettingRow(R.drawable.ic_text_fields, "Letters", letters.label, onClick = { pickLetters = true }) }
-                tile { SettingRow(R.drawable.ic_photo_size_select_large, "Picture size", "$size × $size", onClick = { pickSize = true }) }
-            }
-            SettingsGroup("Backups") {
-                tile {
-                    SettingRow(
-                        R.drawable.ic_backup, "Back up photos before replacing", "Kept in Pictures/Mycopi/Backups",
-                        checked = backups, onChecked = Prefs::setBackups,
-                    )
-                }
-                tile { SettingRow(R.drawable.ic_restore, "Restore", "Put old photos back or take Mycopi's pictures off", onClick = { open(Page.Restore) }) }
-            }
-            SettingsGroup("App") {
-                tile { SettingRow(R.drawable.ic_system_update, "Updates", updateStatus(), dot = updateWaiting(), onClick = { open(Page.Updates) }) }
-                tile {
-                    SettingRow(
-                        R.drawable.ic_info, "About Mycopi", "Version ${BuildConfig.VERSION_NAME} · based on Micopi",
-                        onClick = { open(Page.About) },
-                    )
+        Column(Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState())) {
+            SettingsTree(
+                "Mycopi", BuildConfig.VERSION_NAME, updateStatus(), updateWaiting(),
+                onLook = { open(Page.Look) }, onUpdates = { open(Page.Updates) }, onAbout = { open(Page.About) },
+            ) {
+                group {
+                    section(R.drawable.ic_category, "Pictures", "${style.shortLabel} style, $letterText, $size × $size") { open(Page.Pictures) }
+                    section(R.drawable.ic_backup, "Backed-up photos", (if (backups) "On" else "Off") + " · restore") { open(Page.Backups) }
                 }
             }
             Spacer(Modifier.height(24.dp + LocalDockInset.current))
+        }
+    }
+}
+
+/** A page inside Settings: a title, a back arrow and tiles that scroll. */
+@Composable
+fun SettingsPage(title: String, onBack: () -> Unit, snackbar: SnackbarHostState? = null, content: @Composable ColumnScope.() -> Unit) =
+    PageScaffold(title, onBack, snackbar) { padding ->
+        Column(Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).navigationBarsPadding().padding(bottom = 24.dp), content = content)
+    }
+
+/** Look and feel: app-common's tiles, the same in every app. */
+@Composable
+fun LookScreen(onBack: () -> Unit) = SettingsPage("Look and feel", onBack) {
+    val theme by Prefs.theme.collectAsStateWithLifecycle()
+    val wallpaper by Prefs.dynamicColor.collectAsStateWithLifecycle()
+    val expressive by Prefs.expressive.collectAsStateWithLifecycle()
+    SettingsGroup(null) {
+        lookTiles(
+            ThemeOption.valueOf(theme.name), { Prefs.setTheme(ThemeMode.valueOf(it.name)) },
+            wallpaper, Prefs::setDynamicColor, expressive, Prefs::setExpressive, winter = true,
+        )
+    }
+}
+
+/** Settings › Pictures: how new pictures are drawn. */
+@Composable
+fun PicturesScreen(onBack: () -> Unit) {
+    val style by Prefs.style.collectAsStateWithLifecycle()
+    val letters by Prefs.letters.collectAsStateWithLifecycle()
+    val mix by Prefs.mix.collectAsStateWithLifecycle()
+    val size by Prefs.size.collectAsStateWithLifecycle()
+    var pickStyle by remember { mutableStateOf(false) }
+    var pickLetters by remember { mutableStateOf(false) }
+    var pickSize by remember { mutableStateOf(false) }
+
+    SettingsPage("Pictures", onBack) {
+        SettingsGroup(null) {
+            tile {
+                SettingRow(
+                    R.drawable.ic_category, "Style",
+                    if (style == Style.MIX) "Mix: " + mix.joinToString(", ") { it.shortLabel } else style.label,
+                    onClick = { pickStyle = true },
+                )
+            }
+            tile { SettingRow(R.drawable.ic_text_fields, "Letters", letters.label, onClick = { pickLetters = true }) }
+            tile { SettingRow(R.drawable.ic_photo_size_select_large, "Picture size", "$size × $size", onClick = { pickSize = true }) }
         }
     }
 
@@ -177,6 +170,21 @@ fun SettingsScreen(onBack: () -> Unit, open: (Page) -> Unit) {
     if (pickSize) {
         ChoiceDialog("Picture size", Prefs.SIZES, size, { "$it × $it" + if (it == 1080) " (recommended)" else "" },
             onPick = { Prefs.setSize(it); pickSize = false }) { pickSize = false }
+    }
+}
+
+/** Settings › Backed-up photos: the photos Mycopi replaced, and putting them back. */
+@Composable
+fun BackupsScreen(onBack: () -> Unit, open: (Page) -> Unit) = SettingsPage("Backed-up photos", onBack) {
+    val backups by Prefs.backups.collectAsStateWithLifecycle()
+    SettingsGroup(null) {
+        tile {
+            SettingRow(
+                R.drawable.ic_backup, "Back up photos before replacing", "Kept in Pictures/Mycopi/Backups",
+                checked = backups, onChecked = Prefs::setBackups,
+            )
+        }
+        tile { SettingRow(R.drawable.ic_restore, "Restore", "Put old photos back or take Mycopi's pictures off", chevron = true, onClick = { open(Page.Restore) }) }
     }
 }
 
@@ -200,22 +208,6 @@ private fun <T> ChoiceDialog(title: String, options: List<T>, current: T, label:
             }
         },
         confirm = { TextButton(onClick = tapped(onClick = onDismiss)) { Text("Cancel") } },
-    )
-}
-
-/**
- * Light · Dark · System segmented buttons, in the same order in every app (Gmail's and Android's order), indented
- * under the Theme row's title inside its tile.
- */
-@Composable
-fun ThemeChoice(theme: ThemeMode, onPick: (ThemeMode) -> Unit) {
-    val modes = listOf(ThemeMode.LIGHT to "Light", ThemeMode.DARK to "Dark", ThemeMode.SYSTEM to "System")
-    // Material 3 expressive's connected button group (it buzzes by itself).
-    ConnectedButtonGroup(
-        labels = modes.map { it.second },
-        selected = modes.indexOfFirst { it.first == theme },
-        onSelect = { onPick(modes[it].first) },
-        modifier = Modifier.fillMaxWidth().padding(start = 56.dp, end = 16.dp, bottom = 16.dp),
     )
 }
 
