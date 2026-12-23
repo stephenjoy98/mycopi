@@ -70,6 +70,9 @@ sealed interface Page {
     data class Find(val contactId: Long) : Page
     data object Settings : Page
     data object Restore : Page
+    data object Look : Page
+    data object Pictures : Page
+    data object Backups : Page
     data object About : Page
     data object Changelog : Page
     data object Features : Page
@@ -81,6 +84,9 @@ sealed interface Page {
         Fill -> "fill"
         Settings -> "settings"
         Restore -> "restore"
+        Look -> "look"
+        Pictures -> "settings/pictures"
+        Backups -> "settings/backups"
         About -> "about"
         Changelog -> "changelog"
         Features -> "features"
@@ -94,6 +100,9 @@ sealed interface Page {
             key == "fill" -> Fill
             key == "settings" -> Settings
             key == "restore" -> Restore
+            key == "look" -> Look
+            key == "settings/pictures" -> Pictures
+            key == "settings/backups" -> Backups
             key == "about" -> About
             key == "changelog" -> Changelog
             key == "features" -> Features
@@ -244,6 +253,9 @@ private fun App(requested: String?, onHandled: () -> Unit) {
                         is Page.Find -> FindOnlineScreen(page.contactId, ::pop)
                         Page.Settings -> SettingsScreen(::pop, ::open)
                         Page.Restore -> RestoreScreen(::pop)
+                        Page.Look -> LookScreen(::pop)
+                        Page.Pictures -> PicturesScreen(::pop)
+                        Page.Backups -> BackupsScreen(::pop, ::open)
                         Page.About -> AboutScreen(::pop, ::open)
                         Page.Changelog -> ChangelogScreen(::pop)
                         Page.Features -> FeaturesScreen(::pop)

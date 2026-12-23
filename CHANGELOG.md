@@ -4,6 +4,15 @@ Everything that changes in Mycopi, newest first. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [1.7.0] - 2026-12-23
+
+### Changed
+
+- **Settings is one short page** of sections instead of a long list, in the same order in all my apps: Look and feel first, then
+  Pictures and Backed-up photos, and Updates and About last. Nothing was removed.
+- Pictures has the style, the letters and the size; Backed-up photos has the switch for keeping them and Restore. Both
+  rows say how they're set, without opening them.
+
 ## [1.6.0] - 2026-12-22
 
 ### Added
