@@ -42,7 +42,7 @@ Haptics: `io.github.stephenjoy98.common.haptics`. Buttons use `onClick = tapped 
 `tapped(Haptic.SELECT)` for chips, segmented buttons and radio rows, `tapped(Haptic.WARNING)` for what opens a
 destructive question), tick boxes `switched { … }`; screens keep `val haptic = rememberHaptic()` for outcomes
 (`Haptic.CONFIRM` worked, `REJECT` failed or deleted, `OFF` removed, `DONE` Fill finished). `SettingRow` and the About
-parts buzz by themselves, so they are never wrapped. Settings → Look and feel has the Vibration switch.
+parts buzz by themselves, so they are never wrapped. There's no switch: it follows the phone's touch feedback setting.
 
 ## Making a picture
 

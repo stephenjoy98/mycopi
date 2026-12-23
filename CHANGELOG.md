@@ -4,6 +4,13 @@ Everything that changes in Mycopi, newest first. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [1.8.0] - 2026-12-23
+
+### Removed
+
+- The Vibration switch in Look and feel. Buttons and switches always give their buzz now, unless touch feedback is off in your
+  phone's own settings.
+
 ## [1.7.0] - 2026-12-23
 
 ### Changed

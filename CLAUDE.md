@@ -67,8 +67,7 @@ model; copy its files and adapt them). Keep them true with every release, alongs
   run `git submodule update --init`.
 - **Haptics** (user, 2026-12-15: "different type of actions must have different haptic feel"): app-common's engine,
   `tapped { }` / `tapped(Haptic.X) { }` / `switched { }` on every control, `rememberHaptic()` for outcomes (CONFIRM,
-  REJECT, OFF, WARNING, DONE); never wrap `SettingRow`/About parts (they buzz already); Settings → Feel →
-  `vibrationTile()`. New buttons get a haptic too.
+  REJECT, OFF, WARNING, DONE); never wrap `SettingRow`/About parts (they buzz already). New buttons get a haptic too.
 - Change shared things **in app-common** (never fork a copy into an app): edit, build, push its `main`, then in each
   app `git submodule update --remote app-common`, build, commit (version + CHANGELOG if people will see it). Keep its
   API stable (new parameters get defaults). The app keeps only its own bits: a thin `ui/Theme.kt` that feeds its prefs
@@ -94,7 +93,7 @@ model; copy its files and adapt them). Keep them true with every release, alongs
 
 ## Versioning and releases (SemVer)
 
-- Version only in `gradle.properties` → `appVersion` (currently **1.7.0**). versionCode = MAJOR*10000 + MINOR*100 +
+- Version only in `gradle.properties` → `appVersion` (currently **1.8.0**). versionCode = MAJOR*10000 + MINOR*100 +
   PATCH. Build fails without a `## [x.y.z]` CHANGELOG entry.
 - MAJOR = breaks existing data (e.g. pictures change for the same contact, prefs format), MINOR = features,
   PATCH = fixes. Every user-visible change: bump `appVersion` + CHANGELOG entry (Keep a Changelog, written for users;
@@ -220,3 +219,5 @@ model; copy its files and adapt them). Keep them true with every release, alongs
 - **1.7.0, the settings tree (user, 2026-12-23: "Build the settings tree as you suggested, have the same sequence, settings
   names and icons")**: app-common's `SettingsTree`, mockups there in `docs/design/settings-tree-1.png` and `-2.png`. New
   settings go inside a section's page, never on the first one.
+- **1.8.0 (user, 2026-12-23)**: no Vibration switch in Look and feel any more ("Remove the vibration buttons"); the buzzing stays and
+  follows the phone's touch feedback.
