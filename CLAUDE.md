@@ -81,6 +81,14 @@ model; copy its files and adapt them). Keep them true with every release, alongs
   added to the "Main" environment for it). `local.properties` (git-ignored) has `sdk.dir=/opt/android-sdk`; the
   scratchpad/SDK may be gone in a new container: reinstall with cmdline-tools + `sdkmanager "platform-tools"
   "platforms;android-36" "build-tools;36.0.0"`. `./gradlew assembleDebug` works locally (~2 min cold).
+- **Fast CI and progress in chat (user, 2026-12-24: "Apply the same CI setup to all other apps and all chats in the
+  future")**: the workflow follows app-common's `docs/CI.md`: `build` (debug only on branches, release too on main) ‖
+  `unit-tests` ‖ the emulator smoke test as a matrix of suites (pictures, app, restore; `tools/emulator-smoke.sh <apk> <version>
+  <out> <suite>`, `all` runs every one) on a cached emulator snapshot → `screenshots` merges them onto ci-screenshots
+  (steps.txt has a section per suite); `publish` on main after build + unit-tests. Docs-only pushes skip the emulator,
+  a newer push cancels an older branch run, gradle.properties turns on the build and configuration caches. New taps go
+  in the suite they belong to. Every progress update in chat starts with `▰▰▰▰▰▰▰▰▰▱▱▱▱▱▱▱ 57% · about 4 min left`
+  (CI: `python3 -I app-common/tools/ci_progress.py <owner/repo> <branch>`).
 - **No emulator locally** (no KVM). CI (`.github/workflows/android.yml`, copied from heat-map) builds debug + release,
   publishes betas from `main` (`vX.Y.Z-beta.<run>`, newest 3 kept) and stable releases only via workflow_dispatch
   `stable: true` or `[stable]` in the commit message (only when the user says so). The `emulator` job (API 34

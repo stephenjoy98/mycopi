@@ -4,12 +4,16 @@
 # Settings incl. wallpaper colours and light theme, backups, About, Changelog) and saves a screenshot of each,
 # a screen recording, the UI tree where a tap missed, and the logs. Exits non-zero only if the app crashed.
 #
-#   tools/emulator-smoke.sh <debug.apk> <version> [output dir]
+#   tools/emulator-smoke.sh <debug.apk> <version> [output dir] [suite]
+#
+# suite = pictures, app, restore or all (default). CI runs the suites at the same time, each on its own
+# emulator (app-common docs/CI.md); screenshot names don't overlap, so they can share one folder.
 set -uo pipefail
 
 APK=$1
 VERSION=$2
 OUT=${3:-emulator-output}
+SUITE=${4:-all}
 PKG=io.github.stephenjoy98.mycopi
 mkdir -p "$OUT"
 NOTES="$OUT/steps.txt"
@@ -17,8 +21,10 @@ NOTES="$OUT/steps.txt"
 
 note() { echo "$*" | tee -a "$NOTES"; }
 
+# Waits (default 2 s, or $2) for the screen to settle, then saves a screenshot. Taps already wait for what
+# they tap, so this pause only covers the animation into the new screen.
 shot() {
-    sleep "${2:-3}"
+    sleep "${2:-2}"
     adb exec-out screencap -p > "$OUT/$1.png" && note "screenshot $1"
 }
 
@@ -48,12 +54,16 @@ for m in re.finditer(r'text=\"(Wait|Close app|OK)\"[^>]*bounds=\"\[(\d+),(\d+)\]
 # A slow emulator can still be drawing (or showing the launcher) at the first look, so it looks again for ~15 s.
 tap() {
     local mode=$1 label=$2 xy="" try
-    for try in 1 2 3 4 5 6; do
-    dismiss_system_dialogs
+    # One UI dump per look (each takes about a second): the same tree is checked for a "not responding" dialog.
+    for try in 1 2 3 4 5 6 7 8 9 10; do
     # A failed dump would leave the previous tree behind; start from none.
     adb shell rm -f /sdcard/ui.xml
     adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1
     adb pull /sdcard/ui.xml "$OUT/.ui.xml" > /dev/null 2>&1
+    if grep -q "isn't responding\\|keeps stopping" "$OUT/.ui.xml" 2> /dev/null; then
+        dismiss_system_dialogs
+        continue
+    fi
     xy=$(python3 -I - "$OUT/.ui.xml" "$mode" "$label" <<'PY'
 import re, sys, xml.etree.ElementTree as ET
 path, mode, label = sys.argv[1:4]
@@ -70,7 +80,7 @@ for node in root.iter("node"):
 PY
 )
     [ -n "$xy" ] && break
-    sleep 2
+    sleep 1
     done
     if [ -n "$xy" ]; then
         # shellcheck disable=SC2086
@@ -84,7 +94,7 @@ PY
     fi
 }
 
-back() { adb shell input keyevent KEYCODE_BACK; sleep "${1:-2}"; }
+back() { adb shell input keyevent KEYCODE_BACK; sleep "${1:-1}"; }
 
 # Prints "x y" for the centre of the first element whose text is exactly $1 (nothing if there's none).
 centre_of() {
@@ -157,7 +167,7 @@ add_contact() {
 }
 
 adb wait-for-device
-note "Mycopi $VERSION on $(adb shell getprop ro.build.version.release | tr -d '\r') (API $(adb shell getprop ro.build.version.sdk | tr -d '\r'))"
+note "Suite $SUITE: Mycopi $VERSION on $(adb shell getprop ro.build.version.release | tr -d '\r') (API $(adb shell getprop ro.build.version.sdk | tr -d '\r'))"
 
 for c in "Alex Morgan|604-555-0101|alex@example.com" "Ana Ruiz|604-555-0102|" "Chris O'Neil|604-555-0103|chris@example.com" \
          "Dana Kim|604-555-0104|" "Jordan Lee|604-555-0105|jordan@example.com" "Priya Shah|604-555-0106|" \
@@ -181,196 +191,221 @@ for _ in $(seq 1 20); do
     sleep 3
 done
 dismiss_system_dialogs
-shot 01-contacts-no-picture 6
 
-# One contact: preview, another version, pixels, then set it.
-tap text "Alex Morgan"
-shot 02-contact 4
-tap text "Another one"
-shot 03-another-one 3
-tap text "Pixels"
-shot 04-pixels 3
-tap text "Material"
-shot 04b-material 3
-tap text "Beams"
-shot 04c-beams 3
-tap text "Tiles"
-shot 04d-tiles 3
-tap text "Initials"
-shot 04e-initials 3
-tap text "First"
-tap text "Auto"
-tap_scrolling text "Set as contact picture"
-shot 05-picture-set 5
-back
-shot 06-contacts-after-set 3
-tap_scrolling text "Made here · 1"
-shot 07-made-here 3
-# The sparkle on a row sets a picture straight away.
-tap text "No picture · 7"
-tap desc "Give Ana Ruiz a picture"
-shot 08-quick-fill 4
+# Suite pictures: a contact's picture in every style, set it, Made here, quick fill, Fill in all.
+suite_pictures() {
+    shot 01-contacts-no-picture 6
 
-# Fill in all: options, then run it and wait for the pictures. The FAB sometimes isn't in the UI tree, so fall
-# back to its place at the bottom right.
-read -r fx fy <<< "$(centre_match desc "Fill in pictures")"
-if [ -z "${fx:-}" ]; then
-    read -r sw sh <<< "$(adb shell wm size | grep -o '[0-9]*x[0-9]*' | tail -n1 | tr x ' ')"
-    fx=$((sw - sw / 6)); fy=$((sh - sh / 9))
-    note "Fill in pictures button not in the UI tree; tapping its usual place"
-fi
-adb shell input tap "$fx" "$fy"
-note "tapped Fill in pictures at $fx $fy"
-shot 09-fill-options 3
-tap text "Start"
-shot 10-fill-running 3
-sleep 15
-shot 11-fill-done 1
-adb shell cmd statusbar expand-notifications
-shot 11b-fill-notification 2
-adb shell cmd statusbar collapse
-sleep 1
-tap text "Done"
-shot 12-contacts-all-filled 3
-tap text "All · 8"
-shot 13-all-contacts 3
+    # One contact: preview, another version, pixels, then set it.
+    tap text "Alex Morgan"
+    shot 02-contact 4
+    tap text "Another one"
+    shot 03-another-one 3
+    tap text "Pixels"
+    shot 04-pixels 3
+    tap text "Material"
+    shot 04b-material 3
+    tap text "Beams"
+    shot 04c-beams 3
+    tap text "Tiles"
+    shot 04d-tiles 3
+    tap text "Initials"
+    shot 04e-initials 3
+    tap text "First"
+    tap text "Auto"
+    tap_scrolling text "Set as contact picture"
+    shot 05-picture-set 5
+    back
+    shot 06-contacts-after-set 3
+    tap_scrolling text "Made here · 1"
+    shot 07-made-here 3
+    # The sparkle on a row sets a picture straight away.
+    tap text "No picture · 7"
+    tap desc "Give Ana Ruiz a picture"
+    shot 08-quick-fill 4
 
-# Settings, wallpaper colours, light theme.
-tap desc "Settings"
-shot 14-settings 3
-tap text "Look and feel"
-shot 14b-look 2
-tap text "Colours from wallpaper"
-shot 15-settings-wallpaper-colours 3
-tap text "Light"
-shot 16-settings-light 3
-back
-shot 16b-settings-light 2
-back
-shot 17-contacts-light-wallpaper 3
-tap text "All · 8"
-tap text "Alex Morgan"
-shot 18-contact-light-wallpaper 4
-back
-tap desc "Settings"
-tap text "Look and feel"
-tap text "Dark"
-tap text "Colours from wallpaper"
-shot 18b-look-dark 2
-back
-back
-shot 18c-contacts-dark 3
-tap text "Alex Morgan"
-shot 18d-contact-dark 4
-back
-tap desc "Settings"
-tap text "Pictures"
-shot 18e-pictures 2
-tap text "Picture size"
-shot 19-picture-size 2
-back
-back
-tap text "Backed-up photos"
-shot 19b-backed-up-photos 2
-tap text "Restore"
-shot 20-backups 3
-back
-back
-tap_scrolling text "Updates"
-shot 20b-updates 5
-back
-tap_scrolling text "About Mycopi"
-shot 21-about 3
-# "See all N features" slides up a sheet with every feature; back closes it.
-xy=$(centre_match prefix "See all")
-if [ -n "$xy" ]; then adb shell input tap $xy; note "tapped See all at $xy"; else note "MISSING \"See all\" features row"; fi
-shot 21b-about-features 2
-back
-tap_scrolling text "Changelog"
-shot 22-changelog 3
-back
-for i in 1 2 3 4 5; do adb shell input swipe 540 1800 540 400 300; done
-shot 22b-about-bottom 2
-back
-back
-shot 23-home-again 3
+    # Fill in all: options, then run it and wait for the pictures. The FAB sometimes isn't in the UI tree, so fall
+    # back to its place at the bottom right.
+    read -r fx fy <<< "$(centre_match desc "Fill in pictures")"
+    if [ -z "${fx:-}" ]; then
+        read -r sw sh <<< "$(adb shell wm size | grep -o '[0-9]*x[0-9]*' | tail -n1 | tr x ' ')"
+        fx=$((sw - sw / 6)); fy=$((sh - sh / 9))
+        note "Fill in pictures button not in the UI tree; tapping its usual place"
+    fi
+    adb shell input tap "$fx" "$fy"
+    note "tapped Fill in pictures at $fx $fy"
+    shot 09-fill-options 3
+    tap text "Start"
+    shot 10-fill-running 3
+    sleep 15
+    shot 11-fill-done 1
+    adb shell cmd statusbar expand-notifications
+    shot 11b-fill-notification 2
+    adb shell cmd statusbar collapse
+    sleep 1
+    tap text "Done"
+    shot 12-contacts-all-filled 3
+    tap text "All · 8"
+    shot 13-all-contacts 3
+}
 
-# Style choices with their previews.
-tap desc "Settings"
-tap text "Pictures"
-tap text "Style"
-shot 24-style-previews 5
-tap text "Mix"
-shot 24b-style-mix 5
-tap text "Done"
-tap_scrolling text "Letters"
-shot 24c-letters 2
-tap text "Initials (up to three)"
-shot 24d-pictures-after 2
-back
-back
+# Suite app: Settings, wallpaper colours, light and dark, picture size, backups, Updates, About, Changelog, winter, What's new.
+suite_app() {
+    # Settings, wallpaper colours, light theme.
+    tap desc "Settings"
+    shot 14-settings 3
+    tap text "Look and feel"
+    shot 14b-look 2
+    tap text "Colours from wallpaper"
+    shot 15-settings-wallpaper-colours 3
+    tap text "Light"
+    shot 16-settings-light 3
+    back
+    shot 16b-settings-light 2
+    back
+    shot 17-contacts-light-wallpaper 3
+    tap text "All · 8"
+    tap text "Alex Morgan"
+    shot 18-contact-light-wallpaper 4
+    back
+    tap desc "Settings"
+    tap text "Look and feel"
+    tap text "Dark"
+    tap text "Colours from wallpaper"
+    shot 18b-look-dark 2
+    back
+    back
+    shot 18c-contacts-dark 3
+    tap text "Alex Morgan"
+    shot 18d-contact-dark 4
+    back
+    tap desc "Settings"
+    tap text "Pictures"
+    shot 18e-pictures 2
+    tap text "Picture size"
+    shot 19-picture-size 2
+    back
+    back
+    tap text "Backed-up photos"
+    shot 19b-backed-up-photos 2
+    tap text "Restore"
+    shot 20-backups 3
+    back
+    back
+    tap_scrolling text "Updates"
+    shot 20b-updates 5
+    back
+    tap_scrolling text "About Mycopi"
+    shot 21-about 3
+    # "See all N features" slides up a sheet with every feature; back closes it.
+    xy=$(centre_match prefix "See all")
+    if [ -n "$xy" ]; then adb shell input tap $xy; note "tapped See all at $xy"; else note "MISSING \"See all\" features row"; fi
+    shot 21b-about-features 2
+    back
+    tap_scrolling text "Changelog"
+    shot 22-changelog 3
+    back
+    for i in 1 2 3 4 5; do adb shell input swipe 540 1800 540 400 300; done
+    shot 22b-about-bottom 2
+    back
+    back
+    shot 23-home-again 3
 
-# A real backup and put-back: make Mycopi forget it made Alex's picture, so replacing it keeps a backup first.
-adb shell am force-stop "$PKG"
-adb exec-out run-as "$PKG" cat shared_prefs/mycopi.xml > "$OUT/.prefs.xml"
-python3 -I - "$OUT/.prefs.xml" <<'PY'
+
+    # 1.x (2026-12-22): the winter switch, then What's new after an update (short, then all the notes). Pretends the
+    # last version seen was 1.0.0 and opens the app again.
+    adb shell am force-stop "$PKG"; sleep 1
+    adb shell am start -W -n "$PKG/.ui.MainActivity" > /dev/null
+    sleep 3
+    shot 90-home-dock 2
+    tap desc "Settings"
+    tap text "Look and feel"
+    tap_scrolling text "Winter"
+    shot 91-winter-switched 2
+    tap_scrolling text "Winter"
+    shot 92-winter-back 2
+    adb shell am force-stop "$PKG"; sleep 1
+    adb shell "run-as $PKG sed -i 's|name=\"last_seen_version\">[^<]*<|name=\"last_seen_version\">1.0.0<|' shared_prefs/mycopi.xml"
+    adb shell am start -W -n "$PKG/.ui.MainActivity" > /dev/null
+    shot 93-whats-new-short 6
+    tap text "All the notes"
+    shot 94-whats-new-all 3
+    tap text "Got it"
+    shot 95-after-whats-new 2
+}
+
+# Suite restore: Style previews, a real backup and Put back, Find online.
+suite_restore() {
+    # Style choices with their previews.
+    tap desc "Settings"
+    tap text "Pictures"
+    tap text "Style"
+    shot 24-style-previews 5
+    tap text "Mix"
+    shot 24b-style-mix 5
+    tap text "Done"
+    tap_scrolling text "Letters"
+    shot 24c-letters 2
+    tap text "Initials (up to three)"
+    shot 24d-pictures-after 2
+    back
+    back
+
+    # This suite starts with no pictures: give Alex one first, so there's a photo to replace and back up.
+    tap text "Alex Morgan"
+    tap text "Another one"
+    tap_scrolling text "Set as contact picture"
+    sleep 4
+    back
+    # A real backup and put-back: make Mycopi forget it made Alex's picture, so replacing it keeps a backup first.
+    adb shell am force-stop "$PKG"
+    adb exec-out run-as "$PKG" cat shared_prefs/mycopi.xml > "$OUT/.prefs.xml"
+    python3 -I - "$OUT/.prefs.xml" <<'PY'
 import re, sys
 p = sys.argv[1]
 s = open(p, encoding="utf-8").read()
 s = re.sub(r'\s*<string name="made">.*?</string>', "", s, flags=re.S)
 open(p, "w", encoding="utf-8").write(s)
 PY
-adb exec-in "run-as $PKG sh -c 'cat > shared_prefs/mycopi.xml'" < "$OUT/.prefs.xml" && note "forgot which pictures Mycopi made"
-adb shell am start -W -n "$PKG/.ui.MainActivity" > /dev/null
-sleep 4
-tap text "All · 8"
-tap text "Alex Morgan"
-tap text "Another one"
-tap_scrolling text "Set as contact picture"
-tap text "Replace"
-shot 25-replaced-with-backup 5
-back
-tap desc "Settings"
-tap text "Backed-up photos"
-tap text "Restore"
-shot 26-restore-page 4
-tap desc "Alex Morgan"
-shot 27-put-back-dialog 2
-tap text "Put back"
-shot 28-put-back-done 6
-adb logcat -d | grep -E "ContactsRepo|Pictures" | tail -20 >> "$NOTES"
-back
-back
-back
+    adb exec-in "run-as $PKG sh -c 'cat > shared_prefs/mycopi.xml'" < "$OUT/.prefs.xml" && note "forgot which pictures Mycopi made"
+    adb shell am start -W -n "$PKG/.ui.MainActivity" > /dev/null
+    sleep 4
+    tap text "All · 8"
+    tap text "Alex Morgan"
+    tap text "Another one"
+    tap_scrolling text "Set as contact picture"
+    tap text "Replace"
+    shot 25-replaced-with-backup 5
+    back
+    tap desc "Settings"
+    tap text "Backed-up photos"
+    tap text "Restore"
+    shot 26-restore-page 4
+    tap desc "Alex Morgan"
+    shot 27-put-back-dialog 2
+    tap text "Put back"
+    shot 28-put-back-done 6
+    adb logcat -d | grep -E "ContactsRepo|Pictures" | tail -20 >> "$NOTES"
+    back
+    back
+    back
 
-# Find online: Google Images for the contact in the app.
-tap text "All · 8"
-tap text "Alex Morgan"
-tap_scrolling text "Find online"
-shot 29-find-online 10
-back
-back
+    # Find online: Google Images for the contact in the app.
+    tap text "All · 8"
+    tap text "Alex Morgan"
+    tap_scrolling text "Find online"
+    shot 29-find-online 10
+    back
+    back
+}
 
-# 1.x (2026-12-22): the winter switch, then What's new after an update (short, then all the notes). Pretends the
-# last version seen was 1.0.0 and opens the app again.
-adb shell am force-stop "$PKG"; sleep 1
-adb shell am start -W -n "$PKG/.ui.MainActivity" > /dev/null
-sleep 3
-shot 90-home-dock 2
-tap desc "Settings"
-tap text "Look and feel"
-tap_scrolling text "Winter"
-shot 91-winter-switched 2
-tap_scrolling text "Winter"
-shot 92-winter-back 2
-adb shell am force-stop "$PKG"; sleep 1
-adb shell "run-as $PKG sed -i 's|name=\"last_seen_version\">[^<]*<|name=\"last_seen_version\">1.0.0<|' shared_prefs/mycopi.xml"
-adb shell am start -W -n "$PKG/.ui.MainActivity" > /dev/null
-shot 93-whats-new-short 6
-tap text "All the notes"
-shot 94-whats-new-all 3
-tap text "Got it"
-shot 95-after-whats-new 2
+case "$SUITE" in
+    pictures) suite_pictures ;;
+    app) suite_app ;;
+    restore) suite_restore ;;
+    all) suite_pictures; suite_app; suite_restore ;;
+    *) note "Unknown suite: $SUITE"; exit 2 ;;
+esac
 
 kill "$REC" 2> /dev/null
 sleep 3
