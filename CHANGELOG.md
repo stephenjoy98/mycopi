@@ -4,6 +4,17 @@ Everything that changes in Mycopi, newest first. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [1.8.1] - 2026-12-27
+
+### Fixed
+
+- **App icons in About are up to date**: when one of my apps gets a new icon, the list shows it the next time you open About. It
+  could take a week.
+
+### Removed
+
+- Cookbook Recipes from the list of my apps, while it's still work in progress.
+
 ## [1.8.0] - 2026-12-23
 
 ### Removed

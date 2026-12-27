@@ -101,7 +101,7 @@ model; copy its files and adapt them). Keep them true with every release, alongs
 
 ## Versioning and releases (SemVer)
 
-- Version only in `gradle.properties` → `appVersion` (currently **1.8.0**). versionCode = MAJOR*10000 + MINOR*100 +
+- Version only in `gradle.properties` → `appVersion` (currently **1.8.1**). versionCode = MAJOR*10000 + MINOR*100 +
   PATCH. Build fails without a `## [x.y.z]` CHANGELOG entry.
 - MAJOR = breaks existing data (e.g. pictures change for the same contact, prefs format), MINOR = features,
   PATCH = fixes. Every user-visible change: bump `appVersion` + CHANGELOG entry (Keep a Changelog, written for users;
