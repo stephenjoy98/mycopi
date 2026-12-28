@@ -4,6 +4,12 @@ Everything that changes in Mycopi, newest first. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [1.8.2] - 2026-12-28
+
+### Changed
+
+- **Every search bar looks the same** now: a filled pill, also when you choose contacts or look for a picture online.
+
 ## [1.8.1] - 2026-12-27
 
 ### Fixed

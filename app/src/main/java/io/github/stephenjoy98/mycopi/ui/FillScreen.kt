@@ -1,5 +1,6 @@
 package io.github.stephenjoy98.mycopi.ui
 
+import io.github.stephenjoy98.common.ui.SearchField
 import io.github.stephenjoy98.common.haptics.*
 import android.Manifest
 import android.os.Build
@@ -32,7 +33,6 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Checkbox
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -181,7 +181,7 @@ fun FillScreen(onClose: () -> Unit) {
             Row(Modifier.fillMaxWidth().padding(16.dp)) {
                 when {
                     idle -> Button(
-                        onClick = tapped(onClick = ::start),
+                        onClick = tapped { start() },
                         enabled = when (mode) {
                             FillMode.MISSING -> missing > 0
                             FillMode.MADE -> madeCount > 0
@@ -226,14 +226,7 @@ private fun ChooseContactsDialog(
         title = "Choose contacts",
         text = {
             Column {
-                OutlinedTextField(
-                    value = query,
-                    onValueChange = { query = it },
-                    placeholder = { Text("Search") },
-                    singleLine = true,
-                    leadingIcon = { MaterialIcon(R.drawable.ic_search, null) },
-                    modifier = Modifier.fillMaxWidth(),
-                )
+                SearchField(query, { query = it }, "Search")
                 Row(Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text("${picked.size} chosen", style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
