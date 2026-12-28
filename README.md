@@ -31,7 +31,8 @@ whose drawing rules it keeps: a contact gets the picture Micopi would have made.
 - **Dock**: a floating dock at the bottom, the same in all my apps: Contacts · Settings.
 - **Settings**: one short page of sections, each with a page of its own, in the same order in all my apps: Look and feel,
   Pictures, Backed-up photos, Updates, About.
-- **Winter**: from December to February snow falls over the pages and settles on the cards (Settings → Look and feel →
+- **Winter**: from December to February snow falls over the pages and piles up slowly on the cards. It
+  follows the phone's tilt, and slides and tumbles off past 60° (Settings → Look and feel →
   Winter turns it off or on).
 - Pictures are composed at 1080 px and scaled to the size you choose (720, 1080 or 1440 px), so a contact looks
   the same on every phone.
