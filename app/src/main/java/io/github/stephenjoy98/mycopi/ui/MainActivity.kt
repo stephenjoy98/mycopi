@@ -241,25 +241,25 @@ private fun App(requested: String?, onHandled: () -> Unit) {
             previous = stack.getOrNull(stack.size - 2),
             canGoBack = stack.isNotEmpty(),
             backwards = popping,
-            onBack = ::pop,
+            onBack = { pop() },
         ) { page ->
             Box(Modifier.fillMaxSize()) {
                 Surface(color = MaterialTheme.colorScheme.background, modifier = Modifier.fillMaxSize()) {
                     saved.SaveableStateProvider(page?.key() ?: "contacts") {
                     when (page) {
-                        null -> ContactsScreen(::open)
-                        is Page.Contact -> ContactScreen(page.id, ::pop, ::open)
-                        Page.Fill -> FillScreen(::pop)
-                        is Page.Find -> FindOnlineScreen(page.contactId, ::pop)
-                        Page.Settings -> SettingsScreen(::pop, ::open)
-                        Page.Restore -> RestoreScreen(::pop)
-                        Page.Look -> LookScreen(::pop)
-                        Page.Pictures -> PicturesScreen(::pop)
-                        Page.Backups -> BackupsScreen(::pop, ::open)
-                        Page.About -> AboutScreen(::pop, ::open)
-                        Page.Changelog -> ChangelogScreen(::pop)
-                        Page.Features -> FeaturesScreen(::pop)
-                        Page.Updates -> UpdatesScreen(::pop)
+                        null -> ContactsScreen({ open(it) })
+                        is Page.Contact -> ContactScreen(page.id, { pop() }, { open(it) })
+                        Page.Fill -> FillScreen({ pop() })
+                        is Page.Find -> FindOnlineScreen(page.contactId, { pop() })
+                        Page.Settings -> SettingsScreen({ pop() }, { open(it) })
+                        Page.Restore -> RestoreScreen({ pop() })
+                        Page.Look -> LookScreen({ pop() })
+                        Page.Pictures -> PicturesScreen({ pop() })
+                        Page.Backups -> BackupsScreen({ pop() }, { open(it) })
+                        Page.About -> AboutScreen({ pop() }, { open(it) })
+                        Page.Changelog -> ChangelogScreen({ pop() })
+                        Page.Features -> FeaturesScreen({ pop() })
+                        Page.Updates -> UpdatesScreen({ pop() })
                     }
                     }
                 }

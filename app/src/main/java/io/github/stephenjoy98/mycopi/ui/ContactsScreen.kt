@@ -155,7 +155,7 @@ fun ContactsScreen(open: (Page) -> Unit) {
                     }
                 }) { Text(if (askedOnce) "Open app settings" else "Allow access") }
             }
-            contacts == null -> Box(Modifier.fillMaxSize().padding(padding), Alignment.Center) { CircularProgressIndicator() }
+            contacts == null -> Box(Modifier.fillMaxSize().padding(padding), Alignment.Center) { CircularProgressIndicator(); IndeterminateHaptics() }
             else -> LazyColumn(
                 state = listState,
                 modifier = Modifier.fillMaxSize(),

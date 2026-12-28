@@ -4,6 +4,22 @@ Everything that changes in Mycopi, newest first. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [1.9.0] - 2026-12-28
+
+### Added
+
+- **You can feel things working**: a light tick as Fill in all, an update download or a page in Find online fills up,
+  firmer towards the end, and a soft steady tick while Mycopi is busy setting a picture or loading your contacts.
+- **Snow settles on the picture card**, the arrows below it, the Fill in all card and the Updates card too. Tilt the
+  phone past 60° and some of it slides off the side that's down while the rest falls over the card.
+
+### Changed
+
+- **A new version's notes sit in a box of their own** on the Updates page and in the update sheet. Longer notes
+  scroll inside it with a scrollbar you can see, and headings and bold text show as they do on GitHub.
+- Buttons and switches feel crisper, and good news feels like it rises, the same in all my apps.
+- Snowflakes are smaller and pile up slowly into lower, smoother drifts that follow the phone's tilt.
+
 ## [1.8.2] - 2026-12-28
 
 ### Changed

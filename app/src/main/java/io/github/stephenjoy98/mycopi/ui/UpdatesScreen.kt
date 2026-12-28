@@ -1,6 +1,10 @@
 package io.github.stephenjoy98.mycopi.ui
 
+import io.github.stephenjoy98.common.winter.snowCap
+import io.github.stephenjoy98.common.winter.snowRoom
+import io.github.stephenjoy98.common.theme.LocalExpressive
 import io.github.stephenjoy98.common.haptics.*
+import io.github.stephenjoy98.common.changelog.UpdateNotes
 import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
@@ -100,10 +104,6 @@ fun updateStatus(): String {
     }
 }
 
-/** A release's notes for the screen: headings without their "###", the build marker left out. */
-internal fun notesText(r: Updater.Release): String =
-    r.notes.lines().filterNot { it.startsWith("<!--") }.joinToString("\n") { it.removePrefix("### ").removePrefix("## ") }.trim()
-
 /**
  * Settings › Updates: this version, whether a newer one is out on GitHub and a button to get it (with its notes
  * and download progress), which releases to follow, automatic updates and the install permission.
@@ -131,7 +131,8 @@ fun UpdatesScreen(onBack: () -> Unit) {
             Surface(
                 color = MaterialTheme.colorScheme.surfaceContainer,
                 shape = MaterialTheme.shapes.large,
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                // The snow's corner follows the card's: 28 dp with Material expressive, Material's 16 dp without.
+                modifier = Modifier.snowRoom().fillMaxWidth().padding(horizontal = 16.dp).snowCap(if (LocalExpressive.current) 28.dp else 16.dp),
             ) {
                 Column(Modifier.padding(16.dp)) {
                     Text(
@@ -146,16 +147,13 @@ fun UpdatesScreen(onBack: () -> Unit) {
                     (state as? Updater.State.Downloading)?.let {
                         Spacer(Modifier.height(8.dp))
                         LinearProgressIndicator(progress = { it.fraction }, modifier = Modifier.fillMaxWidth())
+                        ProgressHaptics(it.fraction)
                     }
                     if (release != null && release.notes.isNotBlank()) {
                         Spacer(Modifier.height(12.dp))
                         Text("What's new in ${release.label}", style = MaterialTheme.typography.titleSmall)
-                        Text(
-                            notesText(release),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.heightIn(max = 220.dp).verticalScroll(rememberScrollState()),
-                        )
+                        Spacer(Modifier.height(8.dp))
+                        UpdateNotes(release.notes)
                     }
                     Spacer(Modifier.height(12.dp))
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -298,6 +296,7 @@ fun UpdateSheet(onHome: Boolean) {
                     Text("Downloading… ${(s.fraction * 100).toInt()}%", style = MaterialTheme.typography.bodyMedium)
                     Spacer(Modifier.height(8.dp))
                     LinearProgressIndicator(progress = { s.fraction }, modifier = Modifier.fillMaxWidth())
+                    ProgressHaptics(s.fraction)
                     Spacer(Modifier.height(12.dp))
                 }
                 is Updater.State.Installing -> {
@@ -311,8 +310,8 @@ fun UpdateSheet(onHome: Boolean) {
                 else -> Unit
             }
             Text("What's new", style = MaterialTheme.typography.titleSmall)
-            Text(notesText(release), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.heightIn(max = 320.dp).verticalScroll(rememberScrollState()))
+            Spacer(Modifier.height(8.dp))
+            UpdateNotes(release.notes, maxHeight = 320.dp)
             Spacer(Modifier.height(20.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 OutlinedButton(onClick = tapped(onClick = close), modifier = Modifier.weight(1f).height(48.dp)) { Text(if (updating) "Hide" else "Later") }

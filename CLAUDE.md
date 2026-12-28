@@ -119,7 +119,7 @@ model; copy its files and adapt them). Keep them true with every release, alongs
 
 ## Versioning and releases (SemVer)
 
-- Version only in `gradle.properties` → `appVersion` (currently **1.8.2**). versionCode = MAJOR*10000 + MINOR*100 +
+- Version only in `gradle.properties` → `appVersion` (currently **1.9.0**). versionCode = MAJOR*10000 + MINOR*100 +
   PATCH. Build fails without a `## [x.y.z]` CHANGELOG entry.
 - MAJOR = breaks existing data (e.g. pictures change for the same contact, prefs format), MINOR = features,
   PATCH = fixes. Every user-visible change: bump `appVersion` + CHANGELOG entry (Keep a Changelog, written for users;
@@ -247,3 +247,8 @@ model; copy its files and adapt them). Keep them true with every release, alongs
   settings go inside a section's page, never on the first one.
 - **1.8.0 (user, 2026-12-23)**: no Vibration switch in Look and feel any more ("Remove the vibration buttons"); the buzzing stays and
   follows the phone's touch feedback.
+- **1.9.0 (user, 2026-12-28: "Build the rest")**: app-common at 2d4e7b8 (new haptics, `UpdateNotes`, new snow).
+  `ProgressHaptics` on Fill in all, the update download and Find online's page bar; `IndeterminateHaptics` beside every
+  spinner (contacts, restore list, setting a picture, Find online's download); `UpdateNotes` on the Updates page and in
+  `UpdateSheet` (`notesText` removed); `snowCap` on the contact page's picture card and arrow pill, Fill in all's card and
+  the Updates card (`snowRoom()` above the first card of a scrolling page); MainActivity passes lambdas, not `::pop`.

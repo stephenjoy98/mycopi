@@ -1,5 +1,7 @@
 package io.github.stephenjoy98.mycopi.ui
 
+import io.github.stephenjoy98.common.winter.snowCap
+import io.github.stephenjoy98.common.winter.snowRoom
 import io.github.stephenjoy98.common.theme.effectsSpring
 import io.github.stephenjoy98.common.ui.ConnectedButtonGroup
 import io.github.stephenjoy98.common.haptics.*
@@ -207,7 +209,7 @@ fun ContactScreen(contactId: Long, onBack: () -> Unit, open: (Page) -> Unit) {
     ) { padding ->
         if (contact == null) {
             Box(Modifier.fillMaxSize().padding(padding), Alignment.Center) {
-                if (contacts == null) CircularProgressIndicator() else Text("This contact no longer exists")
+                if (contacts == null) { CircularProgressIndicator(); IndeterminateHaptics() } else Text("This contact no longer exists")
             }
         } else Column(
             Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).navigationBarsPadding()
@@ -217,7 +219,7 @@ fun ContactScreen(contactId: Long, onBack: () -> Unit, open: (Page) -> Unit) {
             Surface(
                 color = MaterialTheme.colorScheme.surfaceContainer,
                 shape = RoundedCornerShape(28.dp),
-                modifier = Modifier.fillMaxWidth().widthIn(max = 480.dp).aspectRatio(1f),
+                modifier = Modifier.snowRoom().fillMaxWidth().widthIn(max = 480.dp).aspectRatio(1f).snowCap(28.dp),
             ) {
                 Box(Modifier.padding(40.dp), Alignment.Center) {
                     Crossfade(if (showingCurrent) current else preview, animationSpec = effectsSpring(), label = "preview") { bmp ->
@@ -252,7 +254,7 @@ fun ContactScreen(contactId: Long, onBack: () -> Unit, open: (Page) -> Unit) {
             Surface(
                 color = MaterialTheme.colorScheme.surfaceContainerHigh,
                 shape = CircleShape,
-                modifier = Modifier.padding(top = 16.dp),
+                modifier = Modifier.padding(top = 16.dp).snowCap(24.dp),
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     TipIconButton(R.drawable.ic_chevron_left, "Previous one", { version--; browsing = true }, enabled = version > 0)
@@ -293,7 +295,7 @@ fun ContactScreen(contactId: Long, onBack: () -> Unit, open: (Page) -> Unit) {
                 enabled = !busy && seed != null,
                 modifier = Modifier.fillMaxWidth().padding(top = 20.dp).height(56.dp),
             ) {
-                if (busy) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
+                if (busy) { CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp); IndeterminateHaptics() }
                 else {
                     MaterialIcon(R.drawable.ic_account_circle, null)
                     Spacer(Modifier.size(10.dp))
