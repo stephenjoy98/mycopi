@@ -4,6 +4,15 @@ Everything that changes in Mycopi, newest first. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [1.9.1] - 2026-12-28
+
+### Changed
+
+- **You can feel things working**: a light tick as Fill in all, an update download or a page in Find online fills up,
+  firmer towards the end, and a soft steady tick while Mycopi is busy setting a picture or loading your contacts.
+- **Snow settles on more cards**: the picture card on a contact's page, the arrows below it, the Fill in all card and the
+  Updates card.
+
 ## [1.9.0] - 2026-12-28
 
 ### Added

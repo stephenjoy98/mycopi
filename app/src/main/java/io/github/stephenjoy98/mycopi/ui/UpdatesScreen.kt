@@ -1,5 +1,8 @@
 package io.github.stephenjoy98.mycopi.ui
 
+import io.github.stephenjoy98.common.winter.snowCap
+import io.github.stephenjoy98.common.winter.snowRoom
+import io.github.stephenjoy98.common.theme.LocalExpressive
 import io.github.stephenjoy98.common.changelog.UpdateNotes
 import io.github.stephenjoy98.common.haptics.*
 import android.content.Intent
@@ -128,7 +131,8 @@ fun UpdatesScreen(onBack: () -> Unit) {
             Surface(
                 color = MaterialTheme.colorScheme.surfaceContainer,
                 shape = MaterialTheme.shapes.large,
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                // The snow's corner follows the card's: 28 dp with Material expressive, Material's 16 dp without.
+                modifier = Modifier.snowRoom().fillMaxWidth().padding(horizontal = 16.dp).snowCap(if (LocalExpressive.current) 28.dp else 16.dp),
             ) {
                 Column(Modifier.padding(16.dp)) {
                     Text(
@@ -143,6 +147,7 @@ fun UpdatesScreen(onBack: () -> Unit) {
                     (state as? Updater.State.Downloading)?.let {
                         Spacer(Modifier.height(8.dp))
                         LinearProgressIndicator(progress = { it.fraction }, modifier = Modifier.fillMaxWidth())
+                        ProgressHaptics(it.fraction)
                     }
                     if (release != null && release.notes.isNotBlank()) {
                         Spacer(Modifier.height(12.dp))
@@ -291,6 +296,7 @@ fun UpdateSheet(onHome: Boolean) {
                     Text("Downloading… ${(s.fraction * 100).toInt()}%", style = MaterialTheme.typography.bodyMedium)
                     Spacer(Modifier.height(8.dp))
                     LinearProgressIndicator(progress = { s.fraction }, modifier = Modifier.fillMaxWidth())
+                    ProgressHaptics(s.fraction)
                     Spacer(Modifier.height(12.dp))
                 }
                 is Updater.State.Installing -> {

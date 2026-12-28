@@ -68,6 +68,16 @@ model; copy its files and adapt them). Keep them true with every release, alongs
 - **Haptics** (user, 2026-12-15: "different type of actions must have different haptic feel"): app-common's engine,
   `tapped { }` / `tapped(Haptic.X) { }` / `switched { }` on every control, `rememberHaptic()` for outcomes (CONFIRM,
   REJECT, OFF, WARNING, DONE); never wrap `SettingRow`/About parts (they buzz already). New buttons get a haptic too.
+  **Since 2026-12-28 follow app-common's `docs/HAPTICS.md`** (Google's guides; user: "it is missing in some places in
+  some apps"): every slider gets `slid(…)` / `slidRange(…)`, drags `rememberNotches`, pick-up/let-go `GRAB`/`DROP`; next to
+  every progress indicator that shows work happening, `ProgressHaptics(fraction)` or `IndeterminateHaptics()` (user,
+  2026-12-18).
+- **Click handlers are lambdas** (app-common, 2026-12-28, from MedicRx's dead Save button): `tapped { save() }`,
+  `onBack = { pop() }`, never `::save` (Compose can keep the first reference with stale captured values).
+- **Text boxes** (user, 2026-12-28): app-common's `AppTextField` for every text box, `SearchField` for every search bar
+  (Mycopi's search bars switched in 1.8.2), never a bare `OutlinedTextField`.
+- **Update notes** (user, 2026-12-28): app-common's `UpdateNotes(markdown)` replaces `Text(notesText(release))` on the
+  Updates page and in `UpdateSheet` (ui/UpdatesScreen.kt; needs the submodule past d7adb48).
 - Change shared things **in app-common** (never fork a copy into an app): edit, build, push its `main`, then in each
   app `git submodule update --remote app-common`, build, commit (version + CHANGELOG if people will see it). Keep its
   API stable (new parameters get defaults). The app keeps only its own bits: a thin `ui/Theme.kt` that feeds its prefs
@@ -87,21 +97,29 @@ model; copy its files and adapt them). Keep them true with every release, alongs
   <out> <suite>`, `all` runs every one) on a cached emulator snapshot → `screenshots` merges them onto ci-screenshots
   (steps.txt has a section per suite); `publish` on main after build + unit-tests. Docs-only pushes skip the emulator,
   a newer push cancels an older branch run, gradle.properties turns on the build and configuration caches. New taps go
-  in the suite they belong to. Every progress update in chat starts with `▰▰▰▰▰▰▰▰▰▱▱▱▱▱▱▱ 57% · about 4 min left`
-  (CI: `python3 -I app-common/tools/ci_progress.py <owner/repo> <branch>`).
-- **No emulator locally** (no KVM). CI (`.github/workflows/android.yml`, copied from heat-map) builds debug + release,
-  publishes betas from `main` (`vX.Y.Z-beta.<run>`, newest 3 kept) and stable releases only via workflow_dispatch
-  `stable: true` or `[stable]` in the commit message (only when the user says so). The `emulator` job (API 34
-  google_apis) runs `tools/emulator-smoke.sh`: adds 8 test contacts with `content insert`, installs with `-g`, taps
-  through every screen by text/content-desc, saves PNGs + run.mp4 + logcat; fails only on a crash. Results go to the
-  **`ci-screenshots`** branch: `git fetch origin ci-screenshots` and look at the PNGs before saying a change works.
+  in the suite they belong to.
+- **Progress in chat (user, 2026-12-24, changed 2026-12-28; also in app-common's CLAUDE.md and the setup script's
+  `~/.claude/CLAUDE.md`)**: every progress update starts with a bar of **20 blocks** (5% each) **in backticks** (they
+  give it a background), the percentage, the time left and the finish time **in the user's own time zone
+  (America/Vancouver), never UTC**, then one line per job (✓ done, … running, ✗ failed):
+  `▰▰▰▰▰▰▰▰▰▰▰▱▱▱▱▱▱▱▱▱` 57% · about 4 min left (done ~8:31 AM). CI: `TZ=America/Vancouver python3 -I
+  app-common/tools/ci_progress.py stephenjoy98/mycopi <commit or branch>`; local work: estimate it; no basis for a
+  time = leave the time out, still show the bar. (Replaces the old 16-block bar.)
+- **No emulator locally** (no KVM). CI publishes betas from `main` (`vX.Y.Z-beta.<run>`, newest 3 kept) and stable
+  releases only via workflow_dispatch `stable: true` (`gh api -X POST
+  repos/stephenjoy98/mycopi/actions/workflows/android.yml/dispatches -f ref=main -f 'inputs[stable]=true'`) or `[stable]`
+  in the commit message: **never release stable unless the user says so** (user, 2026-12-28). The emulator suites (work
+  branches only, API 34 google_apis) add 8 test contacts with `content insert`, install with `-g`, tap through the
+  screens by text/content-desc, save PNGs + run.mp4 + logcat; fail only on a crash. The `screenshots` job puts them on
+  the **`ci-screenshots`** branch: `git fetch origin ci-screenshots` and look at the PNGs before saying a change works.
+  GitHub from here: `gh api` (REST) only.
   Keep tap labels in the script in sync with UI text (chip labels include counts: "No picture · 7", "Made here · 1").
 - Icons: every `ic_*` lives in app-common (Round set; its `tools/make_icons.py`). Only the launcher icon stays here.
 - Before pushing: build locally, grep for leftovers, re-read the diff.
 
 ## Versioning and releases (SemVer)
 
-- Version only in `gradle.properties` → `appVersion` (currently **1.9.0**). versionCode = MAJOR*10000 + MINOR*100 +
+- Version only in `gradle.properties` → `appVersion` (currently **1.9.1**). versionCode = MAJOR*10000 + MINOR*100 +
   PATCH. Build fails without a `## [x.y.z]` CHANGELOG entry.
 - MAJOR = breaks existing data (e.g. pictures change for the same contact, prefs format), MINOR = features,
   PATCH = fixes. Every user-visible change: bump `appVersion` + CHANGELOG entry (Keep a Changelog, written for users;
@@ -125,10 +143,10 @@ model; copy its files and adapt them). Keep them true with every release, alongs
   "rw" for **every raw contact** (read-only accounts skipped) then reads back the photoKey, `removePicture` deletes
   Photo data rows), `ContactsStore` (StateFlow list, ContentObserver debounced 400 ms, refresh on resume),
   `Assign` (set = generate → backup non-Mycopi photo if backups on → set → `Prefs.setMade`; remove; restore).
-- `data/Prefs`: SharedPreferences "mycopi" + StateFlows: theme, dynamic_color (off by default), expressive (on),
+- `data/Prefs`: SharedPreferences "mycopi" + StateFlows: theme, dynamic_color (on by default), expressive (on),
   style, show_letter, size (720/1080/1440), backups (on), last_seen_version, `made` JSON (contact id → version,
   style, letter, photoKey, time). "Made here" = made[id].photoKey == current photoKey (so a photo replaced elsewhere
-  stops counting). `data/Changelog` is heat-map's parser.
+  stops counting). The changelog parser is app-common's `changelog/` (since 1.6.0).
 - `storage/Pictures`: Pictures/Mycopi (saved) and Pictures/Mycopi/Backups (`<contactId>_<name>_<yyyyMMdd-HHmmss>.jpg|png`)
   via MediaStore on 29+, files + WRITE_EXTERNAL_STORAGE (maxSdk 28) on 26–28. After a reinstall MediaStore hides
   older backups from the app (said in the empty state).
@@ -136,22 +154,22 @@ model; copy its files and adapt them). Keep them true with every release, alongs
   SystemForegroundService's type), `FillState` StateFlow (done/total/failed/recent 144 px thumbnails) for the
   screen; keeps a contact's earlier Mycopi version/style when refilling. Notifications open the Fill page through
   `MainActivity.openIntent(context, page)` (own action + request code per page).
-- `ui/`: `MainActivity` (page stack of `Page` keys in rememberSaveable, AnimatedContent slide, PredictiveBackHandler
-  scaling the page, What's new sheet after updates), `ContactsScreen` (LargeTopAppBar, pill search field, FilterChips
+- `ui/`: `MainActivity` (page stack of `Page` keys in rememberSaveable, app-common's `PredictiveBackPages`, `AppDock`,
+  What's new sheet after updates), `ContactsScreen` (LargeTopAppBar, pill search field, FilterChips
   with counts, letter column, ✨ quick fill with Undo, ExtendedFAB "Fill in all N", permission empty state),
-  `ContactScreen` (circle preview on a surfaceContainer card, chevrons + "Another one", SegmentedButtons, switch,
+  `ContactScreen` (circle preview on a surfaceContainer card, chevrons + "Another one", `ConnectedButtonGroup`, switch,
   Set (confirm dialog when replacing a non-Mycopi photo) / Save / Share via FileProvider `${applicationId}.files`,
   overflow: Open in Contacts, Remove picture, Backed-up photos), `FillScreen`, `SettingsScreen` (`SettingRow`),
-  `RestoreScreen`, `AboutScreen` (+ `ChangelogScreen`, `WhatsNewSheet`, `FEATURES`), `Theme.kt` (heat-map's dark scheme
-  and typography; neutral light scheme; separate "Colours from wallpaper" and "Material expressive" toggles),
+  `RestoreScreen`, `AboutScreen` (+ `ChangelogScreen`, `WhatsNewSheet`, `FEATURES`), `Theme.kt` (feeds Prefs to
+  app-common's `AppTheme`),
   `Common.kt` (MaterialIcon, TipIconButton with long-press tooltip, PageScaffold, LetterAvatar, WideAlertDialog,
-  EmptyState), `SwipeSnackbar.kt` (from heat-map).
+  EmptyState); snackbars are app-common's `SwipeSnackbarHost`.
 - `update/` (ported from heat-map 2.63.2): `Updater` (GitHub `stephenjoy98/mycopi` releases; assets `mycopi-X.Y.Z.apk`;
   newer = higher SemVer or same version with a different `<!-- build: sha -->` marker vs `BuildConfig.BUILD_COMMIT`;
   PackageInstaller session; `inForeground` from MainActivity; `resumeMissedInstall` on resume), `InstallReceiver`,
   `UpdateWorker` (6 h periodic + `runNow` on every onStart). Prefs `auto_update` (off), `update_wifi_only` (on),
   `update_frequency` (STABLE / STABLE_FEATURES / BETA). UI `ui/UpdatesScreen.kt`: `UpdatesScreen` (`Page.Updates`,
-  Settings › App › Updates with red dot when Available/Ready) and `UpdateSheet` (ModalBottomSheet on the contacts
+  Settings › Updates with red dot when Available/Ready) and `UpdateSheet` (ModalBottomSheet on the contacts
   list once per session via `UpdatePrompt`, reset after 30 min away; never over What's new). Notifications open
   `MainActivity.openIntent(context, OPEN_UPDATES)`. **The repo must be public** for the API and asset downloads to
   work without a token (the user was asked to make it public on 2026-12-09; the proxy here refuses settings writes).
@@ -205,7 +223,7 @@ model; copy its files and adapt them). Keep them true with every release, alongs
   latest stable is numerically higher (`isNewer`), so betas newer than stable never "update" backwards.
 - Theme: app-common's `AppTheme` (ui/Theme.kt only feeds it Prefs.theme, dynamic_color, expressive): the two switches
   "Colours from wallpaper" (Monet) and "Material expressive" (shapes, type, springs), the same in every app.
-- Settings tiles (1.3.0, mockup approved 2026-12-13, same file in Toolkit and heat-map): `ui/SettingsGroup.kt`
+- Settings tiles (1.3.0, mockup approved 2026-12-13): app-common's `settings/SettingsGroup.kt`
   (`SettingsGroup(title) { tile(highlight) { SettingRow(..., new = true) } }`: Gmail-style tile per row, 2 dp gaps,
   outer corners 24 dp expressive / 16 dp, inner 4 dp, `surfaceContainer`; a new feature's tile = `primaryContainer`
   + `NewBadge`, until people have tried it), from app-common. Theme order Light · Dark · System
@@ -232,3 +250,7 @@ model; copy its files and adapt them). Keep them true with every release, alongs
 - **1.9.0 (user, 2026-12-28)**: app-common's snow that piles up, slides, falls and turns with the phone; `UpdateNotes` for an update's
   notes (`notesText` is gone); its haptics by Google's guides (its docs/HAPTICS.md: read it before adding a control). Gaps
   filled here: the update frequency (the rest already buzzed: checked).
+- **1.9.1 (user, 2026-12-28: "Build the rest")**: `ProgressHaptics` on Fill in all, the update download and Find online's
+  page bar; `IndeterminateHaptics` beside every spinner (contacts, restore list, setting a picture, Find online's download);
+  `snowCap` on the contact page's picture card and arrow pill, Fill in all's card and the Updates card (`snowRoom()` above
+  the first card of a scrolling page); MainActivity passes lambdas (`{ pop() }`), not `::pop`.

@@ -133,7 +133,7 @@ fun RestoreScreen(onBack: () -> Unit) {
     }) { padding ->
         val list = backups
         when {
-            list == null -> Box(Modifier.fillMaxSize().padding(padding), Alignment.Center) { CircularProgressIndicator() }
+            list == null -> Box(Modifier.fillMaxSize().padding(padding), Alignment.Center) { CircularProgressIndicator(); IndeterminateHaptics() }
             list.isEmpty() && madeHere.isEmpty() -> EmptyState(
                 R.drawable.ic_backup, "Nothing to restore",
                 "When Mycopi replaces a photo, the old one is kept here (Pictures/Mycopi/Backups) so you can put it back, " +

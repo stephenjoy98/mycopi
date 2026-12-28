@@ -170,10 +170,12 @@ fun FindOnlineScreen(contactId: Long, onBack: () -> Unit) {
                 progress = { if (loading) 0.5f else progress / 100f },
                 modifier = Modifier.fillMaxWidth(),
             )
+            // Downloading the picture has no amount: a steady tick. A page loading fills up: ticks that firm up.
+            if (loading) IndeterminateHaptics() else ProgressHaptics(progress / 100f)
         }
         val start = query
         if (start == null) {
-            Box(Modifier.fillMaxSize(), Alignment.Center) { CircularProgressIndicator() }
+            Box(Modifier.fillMaxSize(), Alignment.Center) { CircularProgressIndicator(); IndeterminateHaptics() }
         } else {
             AndroidView(
                 modifier = Modifier.fillMaxSize().navigationBarsPadding(),

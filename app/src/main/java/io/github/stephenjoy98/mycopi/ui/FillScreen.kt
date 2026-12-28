@@ -1,5 +1,6 @@
 package io.github.stephenjoy98.mycopi.ui
 
+import io.github.stephenjoy98.common.winter.snowCap
 import io.github.stephenjoy98.common.ui.SearchField
 import io.github.stephenjoy98.common.haptics.*
 import android.Manifest
@@ -123,7 +124,7 @@ fun FillScreen(onClose: () -> Unit) {
                 }
                 if (idle) {
                     item(span = { GridItemSpan(maxLineSpan) }) {
-                        Surface(color = MaterialTheme.colorScheme.surfaceContainer, shape = RoundedCornerShape(20.dp)) {
+                        Surface(color = MaterialTheme.colorScheme.surfaceContainer, shape = RoundedCornerShape(20.dp), modifier = Modifier.snowCap(20.dp)) {
                             Column(Modifier.padding(vertical = 8.dp)) {
                                 val backupNote = if (backups) "current photos are backed up" else "backups are off, current photos are lost"
                                 Choice(mode == FillMode.MISSING, "Only contacts without a picture", "$missing contacts") { mode = FillMode.MISSING }
@@ -157,10 +158,12 @@ fun FillScreen(onClose: () -> Unit) {
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
                             }
+                            val fraction = if (progress.total == 0) 0f else (progress.done + progress.failed) / progress.total.toFloat()
                             LinearProgressIndicator(
-                                progress = { if (progress.total == 0) 0f else (progress.done + progress.failed) / progress.total.toFloat() },
+                                progress = { fraction },
                                 modifier = Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 8.dp),
                             )
+                            ProgressHaptics(if (progress.running) fraction else null)
                         }
                     }
                     itemsIndexed(progress.recent) { _, bmp ->
