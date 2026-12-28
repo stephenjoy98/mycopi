@@ -1,5 +1,6 @@
 package io.github.stephenjoy98.mycopi.ui
 
+import io.github.stephenjoy98.common.ui.SearchField
 import io.github.stephenjoy98.common.haptics.*
 import android.annotation.SuppressLint
 import android.content.Intent
@@ -36,8 +37,6 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -47,8 +46,6 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextField
-import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -73,7 +70,6 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
@@ -145,21 +141,9 @@ fun FindOnlineScreen(contactId: Long, onBack: () -> Unit) {
     Column(Modifier.fillMaxSize().statusBarsPadding().imePadding()) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             TipIconButton(R.drawable.ic_close, "Close", onBack)
-            TextField(
-                value = query.orEmpty(),
-                onValueChange = { query = it },
-                singleLine = true,
-                leadingIcon = { MaterialIcon(R.drawable.ic_search, null) },
-                placeholder = { Text("Search for a picture") },
-                shape = RoundedCornerShape(28.dp),
-                colors = TextFieldDefaults.colors(
-                    focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent,
-                    unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                    focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                ),
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                keyboardActions = KeyboardActions(onSearch = { query?.takeIf { it.isNotBlank() }?.let { web?.loadUrl(searchUrl(it)) } }),
-                modifier = Modifier.weight(1f),
+            SearchField(
+                query.orEmpty(), { query = it }, "Search for a picture", Modifier.weight(1f),
+                onSearch = { query?.takeIf { it.isNotBlank() }?.let { web?.loadUrl(searchUrl(it)) } },
             )
             TipIconButton(R.drawable.ic_open_in_new, "Open in your browser", {
                 val url = web?.url ?: query?.let(::searchUrl) ?: return@TipIconButton

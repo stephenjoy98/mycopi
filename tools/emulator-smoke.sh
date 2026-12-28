@@ -235,6 +235,10 @@ suite_pictures() {
     adb shell input tap "$fx" "$fy"
     note "tapped Fill in pictures at $fx $fy"
     shot 09-fill-options 3
+    tap text "Contacts I choose…"
+    shot 09b-choose-contacts 2
+    tap text "Cancel"
+    tap text "Only contacts without a picture"
     tap text "Start"
     shot 10-fill-running 3
     sleep 15
