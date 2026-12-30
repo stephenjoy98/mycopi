@@ -1,5 +1,6 @@
 package io.github.stephenjoy98.mycopi.ui
 
+import io.github.stephenjoy98.common.ui.*
 import io.github.stephenjoy98.common.winter.snowCap
 import io.github.stephenjoy98.common.winter.snowRoom
 import io.github.stephenjoy98.common.theme.LocalExpressive
@@ -216,12 +217,12 @@ fun UpdatesScreen(onBack: () -> Unit) {
                         R.drawable.ic_system_update, "Update automatically",
                         "Checks when the app opens and every 6 hours, downloads new versions and installs them once you've left " +
                             "the app. The first update asks you to confirm.",
-                        checked = auto, onChecked = Prefs::setAutoUpdate,
+                        checked = auto, onChecked = { Prefs.setAutoUpdate(it) },
                     )
                 }
                 tile {
                     SettingRow(R.drawable.ic_wifi, "Download on Wi-Fi only", "Updates are about 13 MB. On mobile data you'll get a notification instead.",
-                        checked = wifiOnly, onChecked = Prefs::setUpdateWifiOnly, enabled = auto)
+                        checked = wifiOnly, onChecked = { Prefs.setUpdateWifiOnly(it) }, enabled = auto)
                 }
             }
             if (!canInstall) {

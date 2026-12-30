@@ -1,5 +1,6 @@
 package io.github.stephenjoy98.mycopi.ui
 
+import io.github.stephenjoy98.common.ui.*
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.foundation.layout.ColumnScope
 import io.github.stephenjoy98.common.ui.LocalDockInset
@@ -125,7 +126,7 @@ fun LookScreen(onBack: () -> Unit) = SettingsPage("Look and feel", onBack) {
     SettingsGroup(null) {
         lookTiles(
             ThemeOption.valueOf(theme.name), { Prefs.setTheme(ThemeMode.valueOf(it.name)) },
-            wallpaper, Prefs::setDynamicColor, expressive, Prefs::setExpressive,
+            wallpaper, { Prefs.setDynamicColor(it) }, expressive, { Prefs.setExpressive(it) },
         )
     }
 }
@@ -181,7 +182,7 @@ fun BackupsScreen(onBack: () -> Unit, open: (Page) -> Unit) = SettingsPage("Back
         tile {
             SettingRow(
                 R.drawable.ic_backup, "Back up photos before replacing", "Kept in Pictures/Mycopi/Backups",
-                checked = backups, onChecked = Prefs::setBackups,
+                checked = backups, onChecked = { Prefs.setBackups(it) },
             )
         }
         tile { SettingRow(R.drawable.ic_restore, "Restore", "Put old photos back or take Mycopi's pictures off", chevron = true, onClick = { open(Page.Restore) }) }

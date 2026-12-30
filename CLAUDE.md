@@ -136,7 +136,7 @@ model; copy its files and adapt them). Keep them true with every release, alongs
 
 ## Versioning and releases (SemVer)
 
-- Version only in `gradle.properties` → `appVersion` (currently **1.9.1**). versionCode = MAJOR*10000 + MINOR*100 +
+- Version only in `gradle.properties` → `appVersion` (currently **1.9.2**). versionCode = MAJOR*10000 + MINOR*100 +
   PATCH. Build fails without a `## [x.y.z]` CHANGELOG entry.
 - MAJOR = breaks existing data (e.g. pictures change for the same contact, prefs format), MINOR = features,
   PATCH = fixes. Every user-visible change: bump `appVersion` + CHANGELOG entry (Keep a Changelog, written for users;
@@ -179,9 +179,8 @@ model; copy its files and adapt them). Keep them true with every release, alongs
   overflow: Open in Contacts, Remove picture, Backed-up photos), `FillScreen`, `SettingsScreen` (`SettingRow`),
   `RestoreScreen`, `AboutScreen` (+ `ChangelogScreen`, `WhatsNewSheet`, `FEATURES`), `Theme.kt` (feeds Prefs to
   app-common's `AppTheme`),
-  `Common.kt` (MaterialIcon, TipIconButton with long-press tooltip, PageScaffold, LetterAvatar, WideAlertDialog,
-  EmptyState; since app-common 57f930a its `ui/Basics.kt` has MaterialIcon, TipIconButton, WideAlertDialog and EmptyState,
-  and this app's copies win until they're deleted: switch when the leader says so); snackbars are app-common's `SwipeSnackbarHost`.
+  `Common.kt` (only `LetterAvatar`; MaterialIcon, TipIconButton, BackButton, PageScaffold, WideAlertDialog, SectionHeader
+  and EmptyState come from app-common's `ui/Basics.kt` since 1.9.2: import `io.github.stephenjoy98.common.ui.*`); snackbars are app-common's `SwipeSnackbarHost`.
 - `update/` (ported from heat-map 2.63.2): `Updater` (GitHub `stephenjoy98/mycopi` releases; assets `mycopi-X.Y.Z.apk`;
   newer = higher SemVer or same version with a different `<!-- build: sha -->` marker vs `BuildConfig.BUILD_COMMIT`;
   PackageInstaller session; `inForeground` from MainActivity; `resumeMissedInstall` on resume), `InstallReceiver`,
@@ -272,3 +271,7 @@ model; copy its files and adapt them). Keep them true with every release, alongs
   page bar; `IndeterminateHaptics` beside every spinner (contacts, restore list, setting a picture, Find online's download);
   `snowCap` on the contact page's picture card and arrow pill, Fill in all's card and the Updates card (`snowRoom()` above
   the first card of a scrolling page); MainActivity passes lambdas (`{ pop() }`), not `::pop`.
+- **1.9.2 (leader, 2026-12-30: "time to update Mycopi", the owner's "Go ahead with the tap fix")**: app-common eb9a4e0:
+  `PredictiveBackPages` no longer lets taps reach the page that's leaving (half a second after Back they used to change
+  settings unseen), `SearchField` lets go of the focus when the keyboard hides, the dock shrinks on narrow screens. Mycopi's
+  copies of the Basics in `ui/Common.kt` deleted.
