@@ -1,0 +1,210 @@
+
+===== app =====
+Suite app: Mycopi 1.10.0 on 14 (API 34)
+added contact Alex Morgan
+added contact Ana Ruiz
+added contact Chris O'Neil
+added contact Dana Kim
+added contact Jordan Lee
+added contact Priya Shah
+added contact Sam
+added contact Taylor Brooks
+Performing Streamed Install
+Success
+Starting: Intent { cmp=io.github.stephenjoy98.mycopi/.ui.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: io.github.stephenjoy98.mycopi/.ui.MainActivity
+TotalTime: 3575
+WaitTime: 3673
+Complete
+tapped desc "Settings" at 655 2221
+screenshot 14-settings
+tapped text "Look and feel" at 310 629
+screenshot 14b-look
+tapped text "Colours from wallpaper" at 408 977
+screenshot 15-settings-wallpaper-colours
+tapped text "Light" at 228 762
+screenshot 16-settings-light
+screenshot 16b-settings-light
+screenshot 17-contacts-light-wallpaper
+tapped text "All · 8" at 864 783
+tapped text "Alex Morgan" at 438 930
+screenshot 18-contact-light-wallpaper
+tapped desc "Settings" at 655 2221
+tapped text "Look and feel" at 310 629
+tapped text "Dark" at 541 762
+tapped text "Colours from wallpaper" at 408 977
+screenshot 18b-look-dark
+screenshot 18c-contacts-dark
+tapped text "Alex Morgan" at 438 930
+screenshot 18d-contact-dark
+tapped desc "Settings" at 655 2221
+tapped text "Pictures" at 259 867
+screenshot 18e-pictures
+tapped text "Picture size" at 293 1041
+screenshot 19-picture-size
+tapped text "Backed-up photos" at 355 1073
+screenshot 19b-backed-up-photos
+tapped text "Restore" at 254 835
+screenshot 20-backups
+tapped text "Updates" at 260 1549
+screenshot 20b-updates
+tapped text "About Mycopi" at 314 1816
+screenshot 21-about
+tapped See all at 508 1906
+screenshot 21b-about-features
+tapped text "Changelog" at 305 2298
+screenshot 22-changelog
+screenshot 22b-about-bottom
+screenshot 23-home-again
+tapped desc "Settings" at 655 2221
+tapped text "Backed-up photos" at 355 1041
+screenshot 96-tap-after-back
+tap after back: the page that was leaving took no tap (backups default before and after)
+screenshot 90-home-dock
+tapped desc "Settings" at 655 2221
+tapped text "Look and feel" at 310 629
+tapped text "Winter" at 242 1157
+screenshot 91-winter-switched
+tapped text "Winter" at 242 1125
+screenshot 92-winter-back
+screenshot 93-whats-new-short
+tapped text "All the notes" at 294 2211
+screenshot 94-whats-new-all
+tapped text "Got it" at 786 2211
+screenshot 95-after-whats-new
+haptics played: OFF x2, ON x2, SELECT x8, SHEET x1, TAP x19, 
+No crashes
+
+===== pictures =====
+Suite pictures: Mycopi 1.10.0 on 14 (API 34)
+added contact Alex Morgan
+added contact Ana Ruiz
+added contact Chris O'Neil
+added contact Dana Kim
+added contact Jordan Lee
+added contact Priya Shah
+added contact Sam
+added contact Taylor Brooks
+Performing Streamed Install
+Success
+Starting: Intent { cmp=io.github.stephenjoy98.mycopi/.ui.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: io.github.stephenjoy98.mycopi/.ui.MainActivity
+TotalTime: 4606
+WaitTime: 4720
+Complete
+screenshot 01-contacts-no-picture
+tapped text "Alex Morgan" at 438 930
+screenshot 02-contact
+tapped text "Another one" at 540 1631
+screenshot 03-another-one
+tapped text "Pixels" at 627 1809
+screenshot 04-pixels
+tapped text "Material" at 857 1809
+screenshot 04b-material
+tapped text "Beams" at 360 1935
+screenshot 04c-beams
+tapped text "Tiles" at 568 1935
+screenshot 04d-tiles
+tapped text "Initials" at 903 2093
+screenshot 04e-initials
+tapped text "First" at 630 2093
+tapped text "Auto" at 192 1809
+tapped text "Set as contact picture" at 585 2283
+screenshot 05-picture-set
+screenshot 06-contacts-after-set
+tapped text "Made here · 1" at 590 783
+screenshot 07-made-here
+tapped text "No picture · 7" at 201 783
+tapped desc "Give Ana Ruiz a picture" at 996 956
+screenshot 08-quick-fill
+tapped Fill in pictures at 855 2021
+screenshot 09-fill-options
+tapped text "Contacts I choose…" at 381 1011
+screenshot 09b-choose-contacts
+tapped text "Cancel" at 708 2023
+tapped text "Only contacts without a picture" at 492 689
+tapped text "Start" at 582 2159
+screenshot 10-fill-running
+screenshot 11-fill-done
+screenshot 11b-fill-notification
+tapped text "Done" at 540 2159
+screenshot 12-contacts-all-filled
+tapped text "All · 8" at 864 783
+screenshot 13-all-contacts
+haptics played: CONFIRM x2, DONE x1, SELECT x12, TAP x10, progress x16, 
+No crashes
+
+===== restore =====
+Suite restore: Mycopi 1.10.0 on 14 (API 34)
+added contact Alex Morgan
+added contact Ana Ruiz
+added contact Chris O'Neil
+added contact Dana Kim
+added contact Jordan Lee
+added contact Priya Shah
+added contact Sam
+added contact Taylor Brooks
+Performing Streamed Install
+Success
+Starting: Intent { cmp=io.github.stephenjoy98.mycopi/.ui.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: io.github.stephenjoy98.mycopi/.ui.MainActivity
+TotalTime: 4607
+WaitTime: 4630
+Complete
+tapped desc "Settings" at 655 2221
+tapped text "Pictures" at 259 867
+tapped text "Style" at 226 629
+screenshot 24-style-previews
+tapped text "Mix" at 540 1073
+screenshot 24b-style-mix
+tapped text "Done" at 898 2212
+tapped text "Letters" at 247 835
+screenshot 24c-letters
+tapped text "Initials (up to three)" at 400 1319
+screenshot 24d-pictures-after
+tapped text "Alex Morgan" at 438 930
+tapped text "Another one" at 540 1631
+tapped text "Set as contact picture" at 585 2283
+forgot which pictures Mycopi made
+tapped text "All · 8" at 864 783
+tapped text "Alex Morgan" at 438 930
+tapped text "Another one" at 540 1631
+tapped text "Set as contact picture" at 585 1980
+tapped text "Replace" at 873 1389
+screenshot 25-replaced-with-backup
+tapped desc "Settings" at 655 2221
+tapped text "Backed-up photos" at 355 1073
+tapped text "Restore" at 254 835
+screenshot 26-restore-page
+tapped text "Localization" at 298 1311
+screenshot 26b-localization
+tapped text "Date format" at 295 629
+screenshot 26c-date-formats
+tapped text "31 January, 2028" at 378 996
+screenshot 26d-localization-chosen
+tapped text "Backed-up photos" at 355 1073
+tapped text "Restore" at 254 835
+screenshot 26e-restore-new-dates
+date format: the backup's date went from 2026-12-30 to 30 December, 2026
+tapped desc "Alex Morgan" at 197 804
+screenshot 27-put-back-dialog
+tapped text "Put back" at 866 1589
+screenshot 28-put-back-done
+12-30 15:17:06.673  1668  4731 I MediaProvider: Open with lower FS for /storage/emulated/0/Pictures/Mycopi/Backups/.pending-1799248626-1_Alex-Morgan_20261230-151706.jpg. Uid: 10192
+12-30 15:17:06.680  1668  4731 D MediaProvider: Moving /storage/emulated/0/Pictures/Mycopi/Backups/.pending-1799248626-1_Alex-Morgan_20261230-151706.jpg to /storage/emulated/0/Pictures/Mycopi/Backups/1_Alex-Morgan_20261230-151706.jpg
+12-30 15:17:20.880  1668  4731 I MediaProvider: Open with lower FS for /storage/emulated/0/Pictures/Mycopi/Backups/1_Alex-Morgan_20261230-151706.jpg. Uid: 10192
+12-30 15:17:50.355  1668  4731 I MediaProvider: Open with lower FS for /storage/emulated/0/Pictures/Mycopi/Backups/1_Alex-Morgan_20261230-151706.jpg. Uid: 10192
+12-30 15:17:58.787  1668  4731 I MediaProvider: Open with lower FS for /storage/emulated/0/Pictures/Mycopi/Backups/1_Alex-Morgan_20261230-151706.jpg. Uid: 10192
+12-30 15:18:03.064  1668  4731 I MediaProvider: Open with lower FS for /storage/emulated/0/Pictures/Mycopi/Backups/1_Alex-Morgan_20261230-151706.jpg. Uid: 10192
+tapped text "All · 8" at 864 783
+tapped text "Alex Morgan" at 438 930
+tapped text "Find online" at 839 2148
+screenshot 29-find-online
+haptics played: CONFIRM x3, SELECT x7, TAP x24, WARNING x1, progress x8, 
+No crashes
