@@ -1,5 +1,6 @@
 package io.github.stephenjoy98.mycopi.ui
 
+import io.github.stephenjoy98.common.ui.*
 import io.github.stephenjoy98.common.winter.snowCap
 import io.github.stephenjoy98.common.ui.SearchField
 import io.github.stephenjoy98.common.haptics.*

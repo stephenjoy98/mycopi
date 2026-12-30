@@ -318,6 +318,41 @@ suite_app() {
     shot 23-home-again 3
 
 
+    # 1.9.2: a tap right after Back must not reach the page that's leaving (app-common's PredictiveBackPages let it
+    # through for ~0.5 s and changed settings unseen). Snow off (uiautomator can't read a page that never stops
+    # drawing), animations 5× slower so the page is still leaving, then Back and a tap on the switch it showed, in
+    # one adb call. The switch's setting must stay as it was.
+    adb shell am force-stop "$PKG"; sleep 1
+    printf '%s' '<?xml version="1.0" encoding="utf-8"?><map><boolean name="on" value="false" /><boolean name="tried" value="true" /></map>' > "$OUT/.snow.xml"
+    adb push "$OUT/.snow.xml" /data/local/tmp/snow.xml > /dev/null
+    adb shell "run-as $PKG sh -c 'mkdir -p shared_prefs && cp /data/local/tmp/snow.xml shared_prefs/app_common_snow.xml'"
+    adb shell am start -W -n "$PKG/.ui.MainActivity" > /dev/null
+    sleep 3
+    tap desc "Settings"
+    tap text "Backed-up photos"
+    sleep 2
+    before=$(adb shell "run-as $PKG cat shared_prefs/mycopi.xml" | grep -o 'name="backups" value="[a-z]*"')
+    xy=$(centre_of "Back up photos before replacing")
+    if [ -n "$xy" ]; then
+        scale=$(adb shell settings get global animator_duration_scale | tr -d '\r')
+        adb shell settings put global animator_duration_scale 5
+        adb shell "input keyevent KEYCODE_BACK; sleep 0.3; input tap $xy"
+        sleep 4
+        shot 96-tap-after-back 1
+        adb shell settings put global animator_duration_scale "${scale:-1}"
+        after=$(adb shell "run-as $PKG cat shared_prefs/mycopi.xml" | grep -o 'name="backups" value="[a-z]*"')
+        if [ "$before" = "$after" ]; then
+            note "tap after back: the page that was leaving took no tap (backups ${before:-default} before and after)"
+        else
+            note "TAP AFTER BACK REACHED THE LEAVING PAGE: backups ${before:-default} -> $after"
+        fi
+    else
+        note "MISSING \"Back up photos before replacing\" for the tap-after-back check"
+    fi
+    # Snow back to its own default for the winter switch below.
+    adb shell am force-stop "$PKG"; sleep 1
+    adb shell "run-as $PKG rm -f shared_prefs/app_common_snow.xml"
+
     # 1.x (2026-12-22): the winter switch, then What's new after an update (short, then all the notes). Pretends the
     # last version seen was 1.0.0 and opens the app again.
     adb shell am force-stop "$PKG"; sleep 1

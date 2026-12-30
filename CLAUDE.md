@@ -78,12 +78,29 @@ model; copy its files and adapt them). Keep them true with every release, alongs
   (Mycopi's search bars switched in 1.8.2), never a bare `OutlinedTextField`.
 - **Update notes** (user, 2026-12-28): app-common's `UpdateNotes(markdown)` replaces `Text(notesText(release))` on the
   Updates page and in `UpdateSheet` (ui/UpdatesScreen.kt; needs the submodule past d7adb48).
-- Change shared things **in app-common** (never fork a copy into an app): edit, build, push its `main`, then in each
-  app `git submodule update --remote app-common`, build, commit (version + CHANGELOG if people will see it). Keep its
-  API stable (new parameters get defaults). The app keeps only its own bits: a thin `ui/Theme.kt` that feeds its prefs
+- Shared things change **in app-common, through the leader chat** (see "How the chats work" below), never as a copy in
+  this app. When the leader says a change is ready: `git -C app-common fetch origin main && git -C app-common checkout
+  <commit>`, build, commit (version + CHANGELOG if people will see it). The app keeps only its own bits: a thin `ui/Theme.kt` that feeds its prefs
   to `AppTheme`, its About text, `FEATURES` and `LIBRARIES`. Rules still apply: settings rows are tiles (outer corners
   24 dp expressive / 16 dp, inner 4 dp, 2 dp gaps), a new feature's tile is highlighted with a NEW badge until people
   have tried it, theme buttons Light · Dark · System.
+
+## How the chats work (owner, 2026-12-29)
+
+- The chat named **"app-common" is the leader**: it looks after the app-common repo, every app's version and all messages
+  between chats (app-common `docs/ROLLOUT.md`; `python3 -I app-common/tools/app_versions.py` shows where every app stands).
+- Message **only the leader** (send_message); never another app's chat. If another chat messages this one, tell the leader.
+- **Never push to app-common** or open/merge pull requests there. Need something shared added, changed or fixed: send the
+  leader what and why, the file, and the code if tried here. Don't build a copy in this app meanwhile. Hand over any
+  unfinished app-common work (branch, PR, done, left).
+- **"A shared change is ready" from the leader = the owner's request to update this app**: without asking, move the
+  submodule to the named commit, make the listed changes, bump the version, update CHANGELOG/README/About/CLAUDE.md, run
+  every test, open a PR, and once checks pass and the test pictures look right, merge it and release a **beta**.
+- **Still ask the owner first** for: a stable release, a new design (mockup), anything that deletes data or changes who can
+  see it, and anything the leader asks beyond the item above.
+- **Report to the leader** after each release and when starting or finishing something big: app, version, beta tag,
+  app-common commit, what changed, what was left out and why, any problem in shared code.
+- This chat still looks after Mycopi's own features, asked for here.
 
 ## How to work in this environment
 
@@ -119,7 +136,7 @@ model; copy its files and adapt them). Keep them true with every release, alongs
 
 ## Versioning and releases (SemVer)
 
-- Version only in `gradle.properties` → `appVersion` (currently **1.9.1**). versionCode = MAJOR*10000 + MINOR*100 +
+- Version only in `gradle.properties` → `appVersion` (currently **1.9.2**). versionCode = MAJOR*10000 + MINOR*100 +
   PATCH. Build fails without a `## [x.y.z]` CHANGELOG entry.
 - MAJOR = breaks existing data (e.g. pictures change for the same contact, prefs format), MINOR = features,
   PATCH = fixes. Every user-visible change: bump `appVersion` + CHANGELOG entry (Keep a Changelog, written for users;
@@ -162,8 +179,8 @@ model; copy its files and adapt them). Keep them true with every release, alongs
   overflow: Open in Contacts, Remove picture, Backed-up photos), `FillScreen`, `SettingsScreen` (`SettingRow`),
   `RestoreScreen`, `AboutScreen` (+ `ChangelogScreen`, `WhatsNewSheet`, `FEATURES`), `Theme.kt` (feeds Prefs to
   app-common's `AppTheme`),
-  `Common.kt` (MaterialIcon, TipIconButton with long-press tooltip, PageScaffold, LetterAvatar, WideAlertDialog,
-  EmptyState); snackbars are app-common's `SwipeSnackbarHost`.
+  `Common.kt` (only `LetterAvatar`; MaterialIcon, TipIconButton, BackButton, PageScaffold, WideAlertDialog, SectionHeader
+  and EmptyState come from app-common's `ui/Basics.kt` since 1.9.2: import `io.github.stephenjoy98.common.ui.*`); snackbars are app-common's `SwipeSnackbarHost`.
 - `update/` (ported from heat-map 2.63.2): `Updater` (GitHub `stephenjoy98/mycopi` releases; assets `mycopi-X.Y.Z.apk`;
   newer = higher SemVer or same version with a different `<!-- build: sha -->` marker vs `BuildConfig.BUILD_COMMIT`;
   PackageInstaller session; `inForeground` from MainActivity; `resumeMissedInstall` on resume), `InstallReceiver`,
@@ -254,3 +271,7 @@ model; copy its files and adapt them). Keep them true with every release, alongs
   page bar; `IndeterminateHaptics` beside every spinner (contacts, restore list, setting a picture, Find online's download);
   `snowCap` on the contact page's picture card and arrow pill, Fill in all's card and the Updates card (`snowRoom()` above
   the first card of a scrolling page); MainActivity passes lambdas (`{ pop() }`), not `::pop`.
+- **1.9.2 (leader, 2026-12-30: "time to update Mycopi", the owner's "Go ahead with the tap fix")**: app-common eb9a4e0:
+  `PredictiveBackPages` no longer lets taps reach the page that's leaving (half a second after Back they used to change
+  settings unseen), `SearchField` lets go of the focus when the keyboard hides, the dock shrinks on narrow screens. Mycopi's
+  copies of the Basics in `ui/Common.kt` deleted.
