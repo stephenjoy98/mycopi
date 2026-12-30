@@ -4,6 +4,22 @@ Everything that changes in Mycopi, newest first. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [1.10.0] - 2026-12-30
+
+### Added
+
+- **Settings › Localization**: choose how dates are written. The usual one is 2028-01-31; the dates under Backed-up
+  photos and in the changelog follow your choice. "Same in all my apps" keeps it the same in my other apps on your phone,
+  without an account.
+
+### Changed
+
+- **Fitting a picture from Find online** has lines at the thirds and through the middle, and the picture snaps to the
+  middle, where the line turns green. The picture is still saved as a square that contacts apps show as a circle.
+- **Swiping back** keeps the page solid under your finger, smaller, over the darkened page behind it.
+- **Vibrations are stronger**, a sheet sliding up is felt, and an update's download is felt all the way to the end:
+  a tick as it fills, then a different one when it's ready or when it failed.
+
 ## [1.9.2] - 2026-12-29
 
 ### Fixed

@@ -1,5 +1,6 @@
 package io.github.stephenjoy98.mycopi.ui
 
+import io.github.stephenjoy98.common.localization.Dates
 import io.github.stephenjoy98.common.ui.*
 import io.github.stephenjoy98.common.haptics.*
 import androidx.compose.material3.DropdownMenuItem
@@ -70,7 +71,6 @@ import io.github.stephenjoy98.mycopi.storage.Pictures
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.text.DateFormat
 import java.util.Date
 
 /**
@@ -156,7 +156,7 @@ fun RestoreScreen(onBack: () -> Unit) {
                     items(list, key = { it.uri.toString() }) { backup ->
                         Column(Modifier.clickable(onClick = tapped { picked = backup }), horizontalAlignment = Alignment.CenterHorizontally) {
                             BackupImage(backup, Modifier.fillMaxWidth().aspectRatio(1f).clip(CircleShape))
-                            Caption(backup.name, DateFormat.getDateInstance(DateFormat.MEDIUM).format(Date(backup.time)))
+                            Caption(backup.name, shownDate(backup.time))
                         }
                     }
                 }
@@ -241,7 +241,7 @@ fun RestoreScreen(onBack: () -> Unit) {
                         ContactAvatar(c, 64.dp)
                         if (info != null) {
                             Text(
-                                "Picture made " + DateFormat.getDateInstance(DateFormat.MEDIUM).format(Date(info.time)) + " · version ${info.version}",
+                                "Picture made " + shownDate(info.time) + " · version ${info.version}",
                                 style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.padding(start = 16.dp),
                             )
@@ -396,3 +396,7 @@ private fun BackupImage(backup: Backup, modifier: Modifier) {
     if (img != null) Image(img, backup.name, modifier, contentScale = ContentScale.Crop)
     else Box(modifier)
 }
+
+/** A moment ([ms]) as a date, written the way Settings › Localization says (app-common's [Dates]). */
+private fun shownDate(ms: Long): String =
+    Dates.show(java.time.Instant.ofEpochMilli(ms).atZone(java.time.ZoneId.systemDefault()).toLocalDate())

@@ -98,6 +98,7 @@ back() { adb shell input keyevent KEYCODE_BACK; sleep "${1:-1}"; }
 
 # Prints "x y" for the centre of the first element whose text is exactly $1 (nothing if there's none).
 centre_of() {
+    adb shell rm -f /sdcard/ui.xml; rm -f "$OUT/.ui.xml"
     adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1
     adb pull /sdcard/ui.xml "$OUT/.ui.xml" > /dev/null 2>&1
     python3 -I - "$OUT/.ui.xml" "$1" <<'PY'
@@ -116,6 +117,7 @@ PY
 
 # Centre of the first element whose text starts with $1 (mode "prefix") or whose content-desc is $1 (mode "desc").
 centre_match() {
+    adb shell rm -f /sdcard/ui.xml; rm -f "$OUT/.ui.xml"
     adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1
     adb pull /sdcard/ui.xml "$OUT/.ui.xml" > /dev/null 2>&1
     python3 -I - "$OUT/.ui.xml" "$1" "$2" <<'PY'
@@ -130,6 +132,26 @@ for node in root.iter("node"):
     if ok:
         x1, y1, x2, y2 = map(int, re.findall(r"\d+", node.get("bounds", "")))
         print((x1 + x2) // 2, (y1 + y2) // 2)
+        break
+PY
+}
+
+# Prints the first on-screen text that matches the regular expression $1 in full (nothing if there's none). A failed dump
+# would leave the tree before it behind, so the old one is deleted first (app-common docs/CI.md, trap 9).
+text_matching() {
+    adb shell rm -f /sdcard/ui.xml; rm -f "$OUT/.ui.xml"
+    adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1
+    adb pull /sdcard/ui.xml "$OUT/.ui.xml" > /dev/null 2>&1
+    python3 -I - "$OUT/.ui.xml" "$1" <<'PY'
+import re, sys, xml.etree.ElementTree as ET
+try:
+    root = ET.parse(sys.argv[1]).getroot()
+except Exception:
+    sys.exit(0)
+for node in root.iter("node"):
+    t = node.get("text") or ""
+    if re.fullmatch(sys.argv[2], t):
+        print(t)
         break
 PY
 }
@@ -181,6 +203,8 @@ adb install -r -g "$APK" | tee -a "$NOTES"
 
 # Every haptic played goes to the log (app-common's docs/HAPTICS.md); steps.txt lists them at the end.
 adb shell setprop log.tag.Haptics VERBOSE
+# The emulator's log is small and drops its oldest lines in a long suite (app-common docs/CI.md, trap 8).
+adb logcat -G 16M
 adb logcat -c
 adb shell screenrecord --time-limit 170 --bit-rate 3000000 /sdcard/run.mp4 &
 REC=$!
@@ -422,6 +446,28 @@ PY
     tap text "Backed-up photos"
     tap text "Restore"
     shot 26-restore-page 4
+    # 1.10.0: Settings › Localization. The backup's date shows as 2026-12-30 by default; after choosing "31 January, 2028"
+    # it must read like "30 December, 2026".
+    before=$(text_matching '[0-9]{4}-[0-9]{2}-[0-9]{2}')
+    back
+    back
+    tap_scrolling text "Localization"
+    shot 26b-localization 2
+    tap text "Date format"
+    shot 26c-date-formats 2
+    tap text "31 January, 2028"
+    shot 26d-localization-chosen 2
+    back
+    tap text "Backed-up photos"
+    tap text "Restore"
+    sleep 3
+    after=$(text_matching '[0-9]{1,2} [A-Za-z]+, [0-9]{4}')
+    shot 26e-restore-new-dates 1
+    if [ -n "$before" ] && [ -n "$after" ]; then
+        note "date format: the backup's date went from $before to $after"
+    else
+        note "DATE FORMAT CHECK FAILED: before '${before}', after '${after}'"
+    fi
     tap desc "Alex Morgan"
     shot 27-put-back-dialog 2
     tap text "Put back"

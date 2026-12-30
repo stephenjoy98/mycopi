@@ -1,5 +1,6 @@
 package io.github.stephenjoy98.mycopi.ui
 
+import io.github.stephenjoy98.common.localization.LocalizationTiles
 import io.github.stephenjoy98.common.ui.*
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.foundation.layout.ColumnScope
@@ -99,6 +100,7 @@ fun SettingsScreen(onBack: () -> Unit, open: (Page) -> Unit) {
             SettingsTree(
                 "Mycopi", BuildConfig.VERSION_NAME, updateStatus(), updateWaiting(),
                 onLook = { open(Page.Look) }, onUpdates = { open(Page.Updates) }, onAbout = { open(Page.About) },
+                onLocalization = { open(Page.Localization) },
             ) {
                 group {
                     section(R.drawable.ic_category, "Pictures", "${style.shortLabel} style, $letterText, $size × $size") { open(Page.Pictures) }
@@ -109,6 +111,10 @@ fun SettingsScreen(onBack: () -> Unit, open: (Page) -> Unit) {
         }
     }
 }
+
+/** Settings › Localization: how dates are written, and whether my other apps share it (app-common's page). */
+@Composable
+fun LocalizationScreen(onBack: () -> Unit) = SettingsPage("Localization", onBack) { LocalizationTiles("Mycopi") }
 
 /** A page inside Settings: a title, a back arrow and tiles that scroll. */
 @Composable

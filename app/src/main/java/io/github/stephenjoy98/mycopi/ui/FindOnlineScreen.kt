@@ -3,6 +3,9 @@ package io.github.stephenjoy98.mycopi.ui
 import io.github.stephenjoy98.common.ui.*
 import io.github.stephenjoy98.common.ui.SearchField
 import io.github.stephenjoy98.common.haptics.*
+import io.github.stephenjoy98.common.crop.CropShape
+import io.github.stephenjoy98.common.crop.CropWords
+import io.github.stephenjoy98.common.crop.PictureCropSheet
 import android.annotation.SuppressLint
 import android.content.Intent
 import android.graphics.Bitmap
@@ -43,11 +46,9 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -228,16 +229,20 @@ fun FindOnlineScreen(contactId: Long, onBack: () -> Unit) {
 
     picked?.let { pic ->
         val c = contact
-        CropSheet(
-            pic, c?.name ?: "this contact",
+        // onUse sets the picture on the picker's background thread; onDone then reports it on the main one.
+        val outcome = remember(pic) { java.util.concurrent.atomic.AtomicReference<Pair<String?, Assign.Previous?>?>(null) }
+        PictureCropSheet(
+            pic.bitmap,
             onDismiss = { picked = null },
-            onUse = { square ->
+            onUse = { square -> if (c != null) outcome.set(Assign.setPhoto(context, c, square)) },
+            onDone = {
                 picked = null
-                if (c == null) return@CropSheet
-                scope.launch {
-                    val (failed, previous) = withContext(Dispatchers.IO) { Assign.setPhoto(context, c, square) }
+                val result = outcome.get()
+                if (c != null && result != null) scope.launch {
+                    val (failed, previous) = result
                     ContactsStore.refresh(context, 200)
                     if (failed != null) {
+                        Haptics.play(context, Haptic.REJECT)
                         error = "Couldn't set the picture: $failed"
                     } else {
                         PendingSnack.next = PendingSnack.Snack(c.id, "Picture set for ${c.name}", previous?.let { p ->
@@ -251,6 +256,17 @@ fun FindOnlineScreen(contactId: Long, onBack: () -> Unit) {
                     }
                 }
             },
+            // The result is the square around the circle; contacts apps round it off themselves.
+            shape = CropShape.Circle,
+            longSide = MAX_SIDE,
+            words = CropWords(
+                title = "Use this picture for ${c?.name ?: "this contact"}?",
+                hint = "Drag and pinch to fit the circle",
+                cancel = "Cancel",
+                use = "Set as picture",
+            ),
+            source = pic.source,
+            mayShrink = false,
         )
     }
 }
@@ -302,84 +318,3 @@ private fun download(src: String, pageUrl: String?): WebPicture {
     return WebPicture(bmp, "$source · ${bounds.outWidth} × ${bounds.outHeight}")
 }
 
-/** Shows the picture under a circle; drag and pinch to fit, then [onUse] gets the square around the circle. */
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun CropSheet(pic: WebPicture, name: String, onDismiss: () -> Unit, onUse: (Bitmap) -> Unit) {
-    val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    val image = remember(pic) { pic.bitmap.asImageBitmap() }
-    var zoom by remember(pic) { mutableFloatStateOf(1f) }
-    var offset by remember(pic) { mutableStateOf(Offset.Zero) }
-    var boxPx by remember { mutableFloatStateOf(1f) }
-    val w = pic.bitmap.width.toFloat()
-    val h = pic.bitmap.height.toFloat()
-
-    // Pixels on screen per picture pixel, and the clamped offset that keeps the square covered.
-    fun scale(box: Float) = max(box / w, box / h) * zoom
-    fun clamp(o: Offset, box: Float): Offset {
-        val k = scale(box)
-        val mx = max(0f, (w * k - box) / 2)
-        val my = max(0f, (h * k - box) / 2)
-        return Offset(o.x.coerceIn(-mx, mx), o.y.coerceIn(-my, my))
-    }
-
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheet, containerColor = MaterialTheme.colorScheme.surfaceContainerHigh) {
-        Column(Modifier.padding(horizontal = 24.dp).navigationBarsPadding().padding(bottom = 16.dp)) {
-            Text("Use this picture for $name?", style = MaterialTheme.typography.titleLarge)
-            Text("Drag and pinch to fit the circle", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Spacer(Modifier.height(16.dp))
-            BoxWithConstraints(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                val side = min(maxWidth.value, 320f).dp
-                val density = LocalDensity.current
-                boxPx = with(density) { side.toPx() }
-                Canvas(
-                    Modifier.size(side).clipToBounds().pointerInput(pic) {
-                        detectTransformGestures { _, pan, gestureZoom, _ ->
-                            zoom = (zoom * gestureZoom).coerceIn(1f, 6f)
-                            offset = clamp(offset + pan, size.width.toFloat())
-                        }
-                    },
-                ) {
-                    val box = size.width
-                    val k = scale(box)
-                    val o = clamp(offset, box)
-                    val dw = w * k
-                    val dh = h * k
-                    drawImage(
-                        image,
-                        dstOffset = IntOffset((box / 2 - dw / 2 + o.x).roundToInt(), (box / 2 - dh / 2 + o.y).roundToInt()),
-                        dstSize = IntSize(dw.roundToInt(), dh.roundToInt()),
-                    )
-                    val hole = Path().apply {
-                        fillType = PathFillType.EvenOdd
-                        addRect(Rect(0f, 0f, box, box))
-                        addOval(Rect(4f, 4f, box - 4f, box - 4f))
-                    }
-                    drawPath(hole, Color.Black.copy(alpha = 0.55f))
-                    drawCircle(Color.White, radius = box / 2 - 4f, style = Stroke(width = 2.dp.toPx()))
-                }
-            }
-            Text(
-                "From ${pic.source}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.align(Alignment.CenterHorizontally).padding(top = 12.dp),
-            )
-            Spacer(Modifier.height(16.dp))
-            Row(Modifier.fillMaxWidth().widthIn(max = 480.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                OutlinedButton(onClick = tapped(onClick = onDismiss), modifier = Modifier.weight(1f).height(48.dp)) { Text("Cancel") }
-                Button(
-                    onClick = tapped {
-                        val box = boxPx
-                        val k = scale(box)
-                        val o = clamp(offset, box)
-                        val left = ((w * k / 2 - box / 2 - o.x) / k).coerceAtLeast(0f)
-                        val top = ((h * k / 2 - box / 2 - o.y) / k).coerceAtLeast(0f)
-                        val sidePx = min(box / k, min(w - left, h - top)).toInt().coerceAtLeast(1)
-                        val square = Bitmap.createBitmap(pic.bitmap, left.toInt(), top.toInt(), sidePx, sidePx)
-                        onUse(if (sidePx > MAX_SIDE) Bitmap.createScaledBitmap(square, MAX_SIDE, MAX_SIDE, true) else square)
-                    },
-                    modifier = Modifier.weight(1f).height(48.dp),
-                ) { Text("Set as picture") }
-            }
-        }
-    }
-}
