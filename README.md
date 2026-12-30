@@ -17,8 +17,8 @@ whose drawing rules it keeps: a contact gets the picture Micopi would have made.
   share it.
 - **Fill in pictures**: contacts without a picture, a redo of the pictures Mycopi made (in the current style),
   contacts you choose, or everyone, in the background with a progress notification.
-- **Find online**: search Google Images for a contact inside the app, long-press a picture, fit it to the circle and
-  set it as their picture (the old photo is backed up; Undo puts it back).
+- **Find online**: search Google Images for a contact inside the app, long-press a picture, fit it to the circle (it snaps to the middle,
+  with lines to line it up) and set it as their picture (the old photo is backed up; Undo puts it back).
 - **Restore**: before Mycopi replaces a photo it keeps it in Pictures/Mycopi/Backups, and Restore puts it back. It
   also lists the pictures Mycopi made, so you can take them off one by one or all at once. Its menu deletes all
   backups, or removes every contact's picture after backing each one up.
@@ -30,7 +30,9 @@ whose drawing rules it keeps: a contact gets the picture Micopi would have made.
   default theme is a neutral dark theme with a near-white accent.
 - **Dock**: a floating dock at the bottom, the same in all my apps: Contacts · Settings.
 - **Settings**: one short page of sections, each with a page of its own, in the same order in all my apps: Look and feel,
-  Pictures, Backed-up photos, Updates, About.
+  Pictures, Backed-up photos, Localization, Updates, About.
+- **Localization**: how dates are written (2028-01-31 by default, or one of the usual other ways). "Same in all my apps"
+  keeps the choice the same in my other apps on the phone, without an account.
 - **Winter**: from December to February snow falls over the pages and piles up slowly on the cards. It
   follows the phone's tilt, and slides and tumbles off past 60° (Settings → Look and feel →
   Winter turns it off or on).
@@ -40,7 +42,8 @@ whose drawing rules it keeps: a contact gets the picture Micopi would have made.
   or beta), shows what's new and downloads and installs the new version, by hand or automatically (Wi-Fi only if
   you like).
 - Your contacts never leave your phone. Mycopi goes online for its own updates and, when you use Find online, for
-  the search you type (sent to Google) and the picture you pick.
+  the search you type (sent to Google) and the picture you pick. With "Same in all my apps" on, other apps on the phone
+  can read your date format, and nothing else.
 
 ## Install
 

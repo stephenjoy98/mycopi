@@ -62,6 +62,8 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import androidx.lifecycle.lifecycleScope
+import io.github.stephenjoy98.common.sharing.SharedSettings
 
 /** The pages above the contacts list. */
 sealed interface Page {
@@ -77,6 +79,7 @@ sealed interface Page {
     data object Changelog : Page
     data object Features : Page
     data object Updates : Page
+    data object Localization : Page
 
     fun key(): String = when (this) {
         is Contact -> "contact:$id"
@@ -91,6 +94,7 @@ sealed interface Page {
         Changelog -> "changelog"
         Features -> "features"
         Updates -> "updates"
+        Localization -> "settings/localization"
     }
 
     companion object {
@@ -107,6 +111,7 @@ sealed interface Page {
             key == "changelog" -> Changelog
             key == "features" -> Features
             key == "updates" -> Updates
+            key == "settings/localization" -> Localization
             else -> null
         }
     }
@@ -154,6 +159,8 @@ class MainActivity : ComponentActivity() {
         // Back after a while away counts as opening the app again: a new version may be offered once more.
         if (stoppedAt > 0 && System.currentTimeMillis() - stoppedAt > NEW_SESSION_AFTER_MS) UpdatePrompt.offeredThisSession = false
         UpdateWorker.runNow(this)
+        // Choices my other apps made under Localization since Mycopi was last in front (app-common SharedSettings).
+        lifecycleScope.launch { runCatching { SharedSettings.pull(this@MainActivity) } }
     }
 
     override fun onStop() {
@@ -260,6 +267,7 @@ private fun App(requested: String?, onHandled: () -> Unit) {
                         Page.Changelog -> ChangelogScreen({ pop() })
                         Page.Features -> FeaturesScreen({ pop() })
                         Page.Updates -> UpdatesScreen({ pop() })
+                        Page.Localization -> LocalizationScreen({ pop() })
                     }
                     }
                 }

@@ -136,7 +136,7 @@ model; copy its files and adapt them). Keep them true with every release, alongs
 
 ## Versioning and releases (SemVer)
 
-- Version only in `gradle.properties` → `appVersion` (currently **1.9.2**). versionCode = MAJOR*10000 + MINOR*100 +
+- Version only in `gradle.properties` → `appVersion` (currently **1.10.0**). versionCode = MAJOR*10000 + MINOR*100 +
   PATCH. Build fails without a `## [x.y.z]` CHANGELOG entry.
 - MAJOR = breaks existing data (e.g. pictures change for the same contact, prefs format), MINOR = features,
   PATCH = fixes. Every user-visible change: bump `appVersion` + CHANGELOG entry (Keep a Changelog, written for users;
@@ -275,3 +275,11 @@ model; copy its files and adapt them). Keep them true with every release, alongs
   `PredictiveBackPages` no longer lets taps reach the page that's leaving (half a second after Back they used to change
   settings unseen), `SearchField` lets go of the focus when the keyboard hides, the dock shrinks on narrow screens. Mycopi's
   copies of the Basics in `ui/Common.kt` deleted.
+- **1.10.0 (leader, 2026-12-30, the owner's "Yes" to app-common #48, beta only)**: app-common 4ec5a95. Find online's
+  `CropSheet` replaced by app-common's `PictureCropSheet` (`crop/`, `CropShape.Circle`, `longSide` 1440, `mayShrink = false`;
+  `onUse` runs `Assign.setPhoto` on the picker's thread, `onDone` refreshes and leaves the Undo snack). Localization:
+  `Localization.init` in `MycopiApp` (prefs "mycopi"), `Page.Localization` ("settings/localization") with `LocalizationTiles`,
+  `onLocalization` in `SettingsTree`, `SharedSettingsProvider` in the manifest, `SharedSettings.pull` in `MainActivity.onStart`;
+  the dates on the Restore page go through `Dates.show` (`shownDate`); changelog dates follow by themselves. The update sheet is
+  `AppSheet`; `UpdateDownloadHaptics` (`DownloadHaptics`) on the Updates page and in the sheet, outside the `when`. Backup file
+  names keep their own stamp.

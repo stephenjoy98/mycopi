@@ -46,10 +46,8 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -63,7 +61,6 @@ import io.github.stephenjoy98.mycopi.R
 import io.github.stephenjoy98.common.changelog.Changelog
 import io.github.stephenjoy98.common.changelog.Release
 import java.time.LocalDate
-import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import io.github.stephenjoy98.common.apps.*
 import io.github.stephenjoy98.common.about.*
@@ -76,11 +73,12 @@ private val FEATURES = listOf(
     R.drawable.ic_text_fields to "No letter, the first letter, or initials (up to three)",
     R.drawable.ic_account_circle to "Shows each contact's current picture, and sets the new one as the contact picture in every account the contact is saved in",
     R.drawable.ic_auto_awesome to "Fills in pictures in the background: contacts without one, a redo of Mycopi's pictures, contacts you pick, or everyone",
-    R.drawable.ic_image_search to "Finds a picture online: Google Images in the app, long-press a picture, fit it to the circle and set it",
+    R.drawable.ic_image_search to "Finds a picture online: Google Images in the app, long-press a picture, fit it to the circle and set it, with Undo",
     R.drawable.ic_backup to "Backs up photos before replacing them and puts them back, takes Mycopi's pictures off again, deletes backups, or removes every picture (backed up first)",
     R.drawable.ic_download to "Saves or shares any picture",
     R.drawable.ic_touch_app to "A different vibration for each kind of action: tap, choose, switch, done, warning, failed, finished",
     R.drawable.ic_palette to "Light and dark themes, colours from your wallpaper, and Material expressive",
+    R.drawable.ic_language to "Dates written the way you like, the same in all my apps on your phone",
     R.drawable.ic_open_in_new to "Lists my other apps: open the ones you have, read about and install the others",
     R.drawable.ic_system_update to "Updates itself from GitHub releases: stable, new features only, or beta, by hand or automatically",
     R.drawable.ic_ac_unit to "A winter theme from December to February: snow follows the phone's tilt and piles up on the cards",

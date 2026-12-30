@@ -49,6 +49,17 @@
                 android:resource="@xml/file_paths" />
         </provider>
 
+        <!-- Lets my other apps on this phone read the harmless shared choices (Localization's date format), app-common's
+             sharing/SharedSettingsProvider. Read-only; nothing personal is ever in it. -->
+        <provider
+            android:name="io.github.stephenjoy98.common.sharing.SharedSettingsProvider"
+            android:authorities="${applicationId}.shared"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="io.github.stephenjoy98.SHARED_SETTINGS" />
+            </intent-filter>
+        </provider>
+
         <receiver
             android:name=".update.InstallReceiver"
             android:exported="false" />
